@@ -23,7 +23,9 @@ from analyser import Cascade, cles_ngrammes, ridge  # noqa: E402
 
 MIN_VUS = 2
 LOT = int(os.environ.get("LOT", 2))
+ACCUM = int(os.environ.get("ACCUM", 4))   # séquences par mise à jour
 N_TEST = 32
+N_VAL = 16                                   # séquences train écartées : choix du meilleur état
 
 
 class Echo(torch.nn.Module):
@@ -122,9 +124,15 @@ def main():
     journal["ppl_echo_avant"] = perplexite(m, test, etat, echos, True)
     print(f"original {journal['ppl_original']:.3f} | ÉCHO avant calibration {journal['ppl_echo_avant']:.3f}", flush=True)
 
-    opt_dense = torch.optim.Adam([p for e in echos.values() for p in (e.W, e.b)], lr=2e-5)
-    opt_table = torch.optim.SparseAdam([p for e in echos.values() for p in e.table.parameters()],
-                                       lr=0.02 * np.mean([e.rms for e in echos.values()]))
+    val, train = train[-N_VAL:], train[:-N_VAL]
+    lr_dense = float(os.environ.get("LR_DENSE", 5e-6))
+    lr_table = float(os.environ.get("LR_TABLE", 0.005)) * np.mean([e.rms for e in echos.values()])
+    opt_dense = torch.optim.Adam([p for e in echos.values() for p in (e.W, e.b)], lr=lr_dense)
+    opt_table = torch.optim.SparseAdam([p for e in echos.values() for p in e.table.parameters()], lr=lr_table)
+    journal.update(lr_dense=lr_dense, lr_table=lr_table, accum=ACCUM, lot=LOT)
+    meilleur = perplexite(m, val, etat, echos, True)
+    etat_meilleur = {l: {k: v.clone() for k, v in e.state_dict().items()} for l, e in echos.items()}
+    print(f"validation avant : {meilleur:.3f}", flush=True)
     ordre = np.random.default_rng(0).permutation(len(train))
     t0, pertes, suivi = time.time(), [], []
     for step in range(pas):
@@ -138,20 +146,29 @@ def main():
         etat["idx"] = {e: e.indices(s) for e in echos.values()}
         logits = m(x).logits.float()
         perte = F.kl_div(F.log_softmax(logits, -1), cible, log_target=True, reduction="batchmean") / x.shape[1]
-        opt_dense.zero_grad()
-        opt_table.zero_grad()
-        perte.backward()
-        opt_dense.step()
-        opt_table.step()
+        (perte / ACCUM).backward()
+        if (step + 1) % ACCUM == 0:
+            opt_dense.step()
+            opt_table.step()
+            opt_dense.zero_grad()
+            opt_table.zero_grad()
         pertes.append(perte.item())
-        if (step + 1) % 20 == 0:
-            print(f"pas {step + 1}/{pas}  KL {np.mean(pertes[-20:]):.4f}  {time.time() - t0:.0f}s", flush=True)
-        if (step + 1) % 160 == 0 or step + 1 == pas:
-            p = perplexite(m, test, etat, echos, True)
+        if (step + 1) % 40 == 0:
+            print(f"pas {step + 1}/{pas}  KL {np.mean(pertes[-40:]):.4f}  {time.time() - t0:.0f}s", flush=True)
+        if (step + 1) % 128 == 0 or step + 1 == pas:
+            p = perplexite(m, val, etat, echos, True)
             suivi.append((step + 1, p))
-            print(f"  -> perplexité test ÉCHO : {p:.3f}", flush=True)
-    journal["suivi_test"] = suivi
-    journal["ppl_echo_apres"] = suivi[-1][1]
+            garde = p < meilleur
+            if garde:
+                meilleur = p
+                etat_meilleur = {l: {k: v.clone() for k, v in e.state_dict().items()} for l, e in echos.items()}
+            print(f"  -> validation : {p:.3f}{'  (meilleur, gardé)' if garde else ''}", flush=True)
+    for l, e in echos.items():
+        e.load_state_dict(etat_meilleur[l])
+    journal["ppl_val_meilleur"] = meilleur
+    journal["ppl_echo_apres"] = perplexite(m, test, etat, echos, True)
+    print(f"perplexité test ÉCHO après calibration (meilleur état) : {journal['ppl_echo_apres']:.3f}", flush=True)
+    journal["suivi_validation"] = suivi
     journal["kl_train"] = pertes
     nom = "_".join(map(str, couches))
     json.dump(journal, open(f"{d}/calibration_{nom}.json", "w"))
