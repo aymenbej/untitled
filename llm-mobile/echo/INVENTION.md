@@ -55,4 +55,83 @@ partie, l'idée ne vaut que pour certaines couches.
 
 ## Étape 1 : l'hypothèse fondatrice tient-elle sur un vrai modèle ?
 
-Voir les résultats ci-dessous (section remplie après l'expérience).
+**Montage.** Modèle : Granite 3.1 1B-A400M d'IBM, un vrai MoE ouvert (24 couches, 32 experts par
+couche, 8 actifs par token, vecteurs de 1 024 valeurs). Compilation : 327 680 tokens (WikiText-103
+et code Python de la bibliothèque standard). Test : 51 200 tokens de **documents jamais vus**
+(validation WikiText et autres fichiers Python). On suit 6 couches : 0, 3, 7, 11, 17 et 23.
+
+Scripts : `collecter.py` (traces), `analyser.py` (R²), `evaluer.py` et `combinaisons.py`
+(perplexité). Résultats bruts : dossier `resultats/`.
+
+### 1a. Part de la sortie du bloc expliquée par la clé (R² sur le test)
+
+| Couche | token | bigramme | trigramme | k-means 2048 | matrice | matrice + trigramme |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | **0,92** | 0,94 | 0,94 | 0,66 | 0,90 | **0,97** |
+| 3 | 0,20 | 0,39 | 0,42 | 0,27 | 0,36 | 0,58 |
+| 7 | 0,04 | 0,29 | 0,32 | 0,67 | 0,65 | 0,69 |
+| 11 | 0,09 | 0,13 | 0,14 | 0,17 | 0,26 | 0,30 |
+| 17 | 0,26 | 0,32 | 0,33 | 0,25 | 0,28 | 0,44 |
+| 23 | 0,00 | 0,35 | 0,40 | **0,99** | 0,95 | 0,96 |
+
+Seuls 34 % des trigrammes du test ont été vus pendant la compilation, et 68 % des bigrammes. Une
+compilation réelle sur des milliards de tokens couvrirait bien plus.
+
+### 1b. Le vrai juge : perplexité du modèle avec le bloc remplacé (intact : 7,50)
+
+| Couche remplacée | bloc supprimé | table trigramme | matrice | matrice + table |
+|---:|---:|---:|---:|---:|
+| 0 | 938,7 | 9,58 | 12,68 | **7,75** |
+| 3 | 8,19 | 7,85 | 7,94 | **7,78** |
+| 7 | 7,93 | **7,80** | 7,86 | 7,83 |
+| 11 | 7,73 | 7,70 | 7,68 | **7,66** |
+| 17 | 8,44 | 7,97 | 8,13 | **7,93** |
+| 23 | 10,70 | **10,25** | 15,31 | 14,28 |
+
+| Plusieurs couches remplacées en même temps | Perplexité |
+|---|---:|
+| 0 et 3 (matrice + table) | **8,05** (+7 %) |
+| 0, 3, 7, 11, 17 (matrice + table), 23 intacte | 9,63 (+28 %) |
+| les 6, matrice + table | 17,43 |
+| les 6, table trigramme | 24,33 |
+| les 6, matrice seule | 40,29 |
+
+### Ce que l'étape 1 nous apprend
+
+1. **L'hypothèse tient pour les premières couches.** Le bloc d'experts de la couche 0 est vital
+   (perplexité 939 sans lui), et une table indexée par les derniers tokens plus une petite matrice le
+   remplacent presque parfaitement (7,75 contre 7,50). Ces couches sont « lexicales » : elles
+   réagissent surtout aux mots eux-mêmes. Engram de DeepSeek place lui aussi sa mémoire en début de
+   réseau.
+2. **Au milieu du réseau, la table capte environ la moitié du travail**, ce qui est utile mais
+   insuffisant. Ces couches dépendent du contexte long, que trois tokens ne résument pas.
+3. **Les erreurs s'additionnent.** Remplacer cinq couches coûte +28 %. Des tables « moyennes »
+   compilées couche par couche ne tiennent pas quand on les empile : chaque table reçoit des entrées
+   déjà un peu déformées par les précédentes.
+4. **La part de variance expliquée trompe.** En couche 23, k-means explique 99 % de la variance
+   mais n'aide pas la prédiction, et la matrice (95 %) la dégrade. Ce qui compte pour le mot suivant
+   se cache dans de petites directions. Il faut juger chaque substitut sur la prédiction finale,
+   jamais sur la ressemblance.
+
+### Conséquence pour la méthode
+
+Une moyenne par clé est un bon **point de départ**, pas un aboutissement. L'étape 2 doit **ajuster
+les tables directement sur la prédiction finale du modèle** (distillation : les tables apprennent à
+faire produire au modèle les mêmes probabilités que l'original), toutes couches ensemble, pour
+corriger l'accumulation des erreurs. Les tables sont des paramètres « creux » : chaque token ne
+touche que quelques lignes, donc cet ajustement reste bon marché par rapport à l'entraînement d'un
+modèle.
+
+## Antériorité : ce qui est proche
+
+- **MoLE** (2025) : experts transformés en tables indexées par le token, mais il faut l'avoir
+  prévu dès l'entraînement.
+- **Engram** (DeepSeek, janvier 2026) : mémoire n-gramme entraînée avec le modèle.
+- **Memory Grafting** (Microsoft, mai 2026) : remplit une table n-gramme avec les états cachés d'un
+  modèle donneur, pour **pré-entraîner** un nouveau modèle.
+- **STEM** et les « per-layer n-gram embeddings » (décembre 2026) : même famille d'idées.
+
+ÉCHO se distingue en **convertissant le géant lui-même**, sans pré-entraînement : chaque bloc
+d'experts est remplacé par la table de ses propres réponses, ajustée ensuite. Le stockage est pensé
+pour la flash d'un téléphone. L'espace devient cependant encombré : il faudra lire ces articles en
+entier avant toute revendication.

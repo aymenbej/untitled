@@ -1,0 +1,29 @@
+Loading weights:   0%|          | 0/218 [00:00<?, ?it/s]Loading weights:   9%|▉         | 20/218 [00:00<00:01, 110.78it/s]Loading weights:  22%|██▏       | 47/218 [00:00<00:01, 159.61it/s]Loading weights:  34%|███▍      | 74/218 [00:00<00:00, 183.84it/s]Loading weights:  46%|████▋     | 101/218 [00:00<00:00, 192.56it/s]Loading weights:  56%|█████▌    | 121/218 [00:00<00:00, 193.14it/s]Loading weights:  67%|██████▋   | 146/218 [00:00<00:00, 185.22it/s]Loading weights:  79%|███████▉  | 173/218 [00:00<00:00, 194.88it/s]Loading weights:  92%|█████████▏| 200/218 [00:01<00:00, 201.34it/s]Loading weights: 100%|██████████| 218/218 [00:01<00:00, 202.62it/s]
+référence (modèle intact) : 7.503
+moyenne   couche  0 : ppl 938.730  (47s)
+moyenne   couche  3 : ppl 8.185  (46s)
+moyenne   couche  7 : ppl 7.932  (48s)
+moyenne   couche 11 : ppl 7.729  (45s)
+moyenne   couche 17 : ppl 8.441  (45s)
+moyenne   couche 23 : ppl 10.695  (45s)
+trig      couche  0 : ppl 9.582  (51s)
+trig      couche  3 : ppl 7.848  (50s)
+trig      couche  7 : ppl 7.803  (51s)
+trig      couche 11 : ppl 7.699  (47s)
+trig      couche 17 : ppl 7.972  (48s)
+trig      couche 23 : ppl 10.245  (49s)
+lin       couche  0 : ppl 12.679  (54s)
+lin       couche  3 : ppl 7.939  (56s)
+lin       couche  7 : ppl 7.856  (54s)
+lin       couche 11 : ppl 7.681  (55s)
+lin       couche 17 : ppl 8.133  (53s)
+lin       couche 23 : ppl 15.313  (56s)
+lin+trig  couche  0 : ppl 7.748  (62s)
+lin+trig  couche  3 : ppl 7.781  (60s)
+lin+trig  couche  7 : ppl 7.826  (60s)
+lin+trig  couche 11 : ppl 7.661  (62s)
+lin+trig  couche 17 : ppl 7.927  (63s)
+lin+trig  couche 23 : ppl 14.283  (59s)
+trig      6 couches : ppl 24.331
+lin       6 couches : ppl 40.293
+lin+trig  6 couches : ppl 17.429
