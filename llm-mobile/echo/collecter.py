@@ -15,7 +15,8 @@ import pyarrow.parquet as pq
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-COUCHES = [0, 3, 7, 11, 17, 23]
+COUCHES = [int(c) for c in os.environ.get("COUCHES", "0,3,7,11,17,23").split(",")]
+PARTIES = os.environ.get("PARTIES", "train,test").split(",")
 SEQ = 512
 LOT = 4
 
@@ -65,11 +66,15 @@ def main():
                  + "\n\n" + textes_code("test", 150_000), 100),
     }
     for part, (texte, nb) in plans.items():
+        if part not in PARTIES:
+            continue
         seqs = sequences(tok, texte, nb)
         n_tok = seqs.size
         d = m.config.hidden_size
         os.makedirs(f"{sortie}/{part}", exist_ok=True)
-        np.save(f"{sortie}/{part}/ids.npy", seqs)
+        if not os.path.exists(f"{sortie}/{part}/ids.npy"):
+            np.save(f"{sortie}/{part}/ids.npy", seqs)
+        assert (np.load(f"{sortie}/{part}/ids.npy") == seqs).all(), "corpus différent"
         X = {l: np.lib.format.open_memmap(f"{sortie}/{part}/X{l}.npy", "w+", np.float16, (n_tok, d)) for l in COUCHES}
         Y = {l: np.lib.format.open_memmap(f"{sortie}/{part}/Y{l}.npy", "w+", np.float16, (n_tok, d)) for l in COUCHES}
         R = {l: np.lib.format.open_memmap(f"{sortie}/{part}/R{l}.npy", "w+", np.uint8, (n_tok, 8)) for l in COUCHES}
