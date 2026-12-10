@@ -1,0 +1,489 @@
+{
+ "correctif_12": {
+  "couches": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   16
+  ],
+  "genres": {
+   "4": "trig",
+   "5": "trig",
+   "6": "trig",
+   "7": "rout",
+   "8": "trig",
+   "9": "rout",
+   "10": "rout",
+   "11": "rout",
+   "12": "trig",
+   "13": "rout",
+   "14": "trig",
+   "16": "trig"
+  },
+  "ppl_rapport": 125.16036859905083,
+  "ppl_selection": 157.03820347656682,
+  "journal": [
+   {
+    "couche": 4,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.11838601529598236
+   },
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3241861164569855
+   },
+   {
+    "couche": 6,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.2730652093887329
+   },
+   {
+    "couche": 7,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.4048418402671814
+   },
+   {
+    "couche": 8,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3452588617801666
+   },
+   {
+    "couche": 9,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.3310108780860901
+   },
+   {
+    "couche": 10,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.3473373055458069
+   },
+   {
+    "couche": 11,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.3513558804988861
+   },
+   {
+    "couche": 12,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.2895170748233795
+   },
+   {
+    "couche": 13,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.30346164107322693
+   },
+   {
+    "couche": 14,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.25258713960647583
+   },
+   {
+    "couche": 16,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.22426803410053253
+   }
+  ]
+ },
+ "naif_12": {
+  "couches": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   16
+  ],
+  "genres": {
+   "4": "trig",
+   "5": "trig",
+   "6": "trig",
+   "7": "rout",
+   "8": "trig",
+   "9": "rout",
+   "10": "rout",
+   "11": "rout",
+   "12": "trig",
+   "13": "rout",
+   "14": "trig",
+   "16": "trig"
+  },
+  "ppl_rapport": 41.55004897490576,
+  "ppl_selection": 52.94252228055304,
+  "journal": [
+   {
+    "couche": 4,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.11839242279529572
+   },
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3421809673309326
+   },
+   {
+    "couche": 6,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.38795408606529236
+   },
+   {
+    "couche": 7,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.6343637108802795
+   },
+   {
+    "couche": 8,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.6601932048797607
+   },
+   {
+    "couche": 9,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.6294816732406616
+   },
+   {
+    "couche": 10,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.6486626863479614
+   },
+   {
+    "couche": 11,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.6362187266349792
+   },
+   {
+    "couche": 12,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.6320403218269348
+   },
+   {
+    "couche": 13,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.629848301410675
+   },
+   {
+    "couche": 14,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.6159572601318359
+   },
+   {
+    "couche": 16,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.5602192878723145
+   }
+  ]
+ },
+ "naif_1_exc0": {
+  "couches": [
+   5
+  ],
+  "genres": {
+   "5": "trig"
+  },
+  "ppl_rapport": 7.582335860983205,
+  "ppl_selection": 9.165286326007742,
+  "journal": [
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.09357285499572754
+   }
+  ]
+ },
+ "correctif_12_exc16": {
+  "couches": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   16
+  ],
+  "genres": {
+   "4": "trig",
+   "5": "trig",
+   "6": "trig",
+   "7": "rout",
+   "8": "trig",
+   "9": "rout",
+   "10": "rout",
+   "11": "rout",
+   "12": "trig",
+   "13": "rout",
+   "14": "trig",
+   "16": "trig"
+  },
+  "ppl_rapport": 14.51055826852549,
+  "ppl_selection": 18.3740745081596,
+  "journal": [
+   {
+    "couche": 4,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.09568276256322861
+   },
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.14656759798526764
+   },
+   {
+    "couche": 6,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.15531043708324432
+   },
+   {
+    "couche": 7,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.22172114253044128
+   },
+   {
+    "couche": 8,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.18564225733280182
+   },
+   {
+    "couche": 9,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.20868036150932312
+   },
+   {
+    "couche": 10,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2398395538330078
+   },
+   {
+    "couche": 11,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2572217881679535
+   },
+   {
+    "couche": 12,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.21036884188652039
+   },
+   {
+    "couche": 13,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2416737824678421
+   },
+   {
+    "couche": 14,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.20819208025932312
+   },
+   {
+    "couche": 16,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.19533225893974304
+   }
+  ]
+ },
+ "naif_12_exc0": {
+  "couches": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   16
+  ],
+  "genres": {
+   "4": "trig",
+   "5": "trig",
+   "6": "trig",
+   "7": "rout",
+   "8": "trig",
+   "9": "rout",
+   "10": "rout",
+   "11": "rout",
+   "12": "trig",
+   "13": "rout",
+   "14": "trig",
+   "16": "trig"
+  },
+  "ppl_rapport": 11.370692865409518,
+  "ppl_selection": 13.269646775143096,
+  "journal": [
+   {
+    "couche": 4,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.11839242279529572
+   },
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.16051557660102844
+   },
+   {
+    "couche": 6,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.19866803288459778
+   },
+   {
+    "couche": 7,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2439957559108734
+   },
+   {
+    "couche": 8,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.2659081816673279
+   },
+   {
+    "couche": 9,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2869507968425751
+   },
+   {
+    "couche": 10,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.32312309741973877
+   },
+   {
+    "couche": 11,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.35082533955574036
+   },
+   {
+    "couche": 12,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3716816306114197
+   },
+   {
+    "couche": 13,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.39381951093673706
+   },
+   {
+    "couche": 14,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3981958031654358
+   },
+   {
+    "couche": 16,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3666000962257385
+   }
+  ]
+ },
+ "naif_12_exc16": {
+  "couches": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   16
+  ],
+  "genres": {
+   "4": "trig",
+   "5": "trig",
+   "6": "trig",
+   "7": "rout",
+   "8": "trig",
+   "9": "rout",
+   "10": "rout",
+   "11": "rout",
+   "12": "trig",
+   "13": "rout",
+   "14": "trig",
+   "16": "trig"
+  },
+  "ppl_rapport": 11.061376321761282,
+  "ppl_selection": 12.971816456571702,
+  "journal": [
+   {
+    "couche": 4,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.09568867832422256
+   },
+   {
+    "couche": 5,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.1271553784608841
+   },
+   {
+    "couche": 6,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.16201618313789368
+   },
+   {
+    "couche": 7,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.215287446975708
+   },
+   {
+    "couche": 8,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.23795218765735626
+   },
+   {
+    "couche": 9,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.26391908526420593
+   },
+   {
+    "couche": 10,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.2993890941143036
+   },
+   {
+    "couche": 11,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.32927340269088745
+   },
+   {
+    "couche": 12,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.34100472927093506
+   },
+   {
+    "couche": 13,
+    "genre": "rout",
+    "ecart_relatif_flux_train": 0.3655757009983063
+   },
+   {
+    "couche": 14,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3684142231941223
+   },
+   {
+    "couche": 16,
+    "genre": "trig",
+    "ecart_relatif_flux_train": 0.3399864435195923
+   }
+  ]
+ }
+}

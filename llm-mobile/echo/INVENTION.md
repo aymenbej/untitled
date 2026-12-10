@@ -277,3 +277,109 @@ difficiles.
    couches.
 3. **Compilation massive.** Aujourd'hui 66 % des trigrammes du test sont inconnus. Sur PC, avec des
    milliards de tokens, la couverture et la qualité des moyennes montent fortement.
+
+## Étape 4 : table + k vrais experts (`hybride.py`)
+
+On ne calcule que les k experts les plus forts sur les 8 choisis par le routeur, avec leurs poids
+d'origine, et une table 4 bits fournit le reste de la sortie du bloc :
+`sortie ≈ Σ_{i≤k} w_i·Expert_i(x) + table[clé]`. Deux clés sont comparées : le trigramme, et une
+clé de **routage** (token → token + 2e expert → token + 2e et 3e experts non calculés).
+Témoin « k seul » : les k experts, poids renormalisés, sans table. C'est ce que fait la réduction
+de K dans Flash-MoE, qui y donne du charabia.
+
+### 4a. Chaque couche seule (jeu de sélection, intact : 9,00)
+
+| Couche | 1 expert seul | 1 expert + table | 2 experts seuls | 2 experts + table |
+|---|---|---|---|---|
+| 0 | 201,6 | 9,83 (+9,2 %) | | |
+| 1 | 89,8 | 9,81 (+9,0 %) | 19,7 | 9,74 (+8,2 %) |
+| 2 | 15,2 | 9,49 (+5,5 %) | | |
+| 3 | 11,2 | 9,27 (+3,0 %) | | |
+| 4 | 11,6 | 9,15 (+1,7 %) | | |
+| 5 | 9,84 | 9,16 (+1,7 %) | 9,24 | 9,06 (+0,7 %) |
+| 6 | 10,4 | 9,14 (+1,6 %) | | |
+| 7 | 11,9 | 9,19 (+2,2 %) | | |
+| 8 | 11,1 | 9,06 (+0,7 %) | 9,66 | 9,04 (+0,4 %) |
+| 9 | 11,5 | 9,12 (+1,4 %) | | |
+| 10 | 10,9 | 9,15 (+1,7 %) | | |
+| 11 | 11,0 | 9,13 (+1,4 %) | 9,65 | 9,10 (+1,1 %) |
+| 12 | 11,1 | 9,18 (+2,0 %) | | |
+| 13 | 11,2 | 9,14 (+1,6 %) | | |
+| 14 | 11,4 | 9,18 (+2,0 %) | 9,84 | 9,15 (+1,6 %) |
+| 15 | 12,4 | 9,26 (+2,9 %) | | |
+| 16 | 12,3 | 9,17 (+1,9 %) | | |
+| 17 | 13,1 | 9,22 (+2,5 %) | 10,0 | 9,11 (+1,2 %) |
+| 18 | 14,1 | 9,27 (+3,0 %) | | |
+| 19 | 13,4 | 9,31 (+3,4 %) | | |
+| 20 | 13,8 | 9,38 (+4,2 %) | 10,3 | 9,19 (+2,1 %) |
+| 21 | 14,5 | 9,41 (+4,6 %) | | |
+| 22 | 16,6 | 9,44 (+4,9 %) | 10,9 | 9,21 (+2,4 %) |
+| 23 | 23,9 | 11,71 (+30 %) | 13,4 | 10,51 (+17 %) |
+
+Les deux clés font jeu égal : le trigramme gagne sur les couches basses, le routage sur
+plusieurs couches du milieu. Écart typique : moins de 0,5 %.
+
+### 4b. Courbe cumulée, 1 expert + table (jeu de rapport, intact : 7,51)
+
+| Couches converties | Étape 4 (1 expert + table) | Étape 3 (table seule) |
+|---|---|---|
+| 1 | 7,62 (+1,5 %) | 7,77 |
+| 2 | 7,80 (+3,8 %) | 7,91 |
+| 3 | 7,93 (+5,6 %) | 8,20 |
+| 4 | 8,11 (+8,0 %) | 8,65 |
+| 6 | 8,68 (+16 %) | 9,64 |
+| 8 | 9,22 (+23 %) | 10,95 |
+| 10 | 10,08 (+34 %) | 13,10 |
+| 12 | 11,28 (+50 %) | 15,21 |
+
+Mesure arrêtée à 12 couches : la pente était établie, et le temps de calcul est passé à l'étape 5.
+
+### Ce que l'étape 4 nous apprend
+
+1. **La table rend la réduction de K possible.** Garder 1 expert sur 8 sans table coûte +10 à
+   +2 100 % par couche. Avec la table, cela coûte +0,7 à +5 % sur 21 couches sur 24. C'est
+   exactement le point où Flash-MoE échouait.
+2. **La couche 5, intouchable à l'étape 3 (table seule : 111), passe à +1,7 %.** L'expert réel
+   porte les activations géantes que la table ne savait pas produire.
+3. **La dérive cumulée est freinée, pas vaincue.** À nombre de couches égal, la perte est environ
+   divisée par deux par rapport à l'étape 3, mais elle accélère toujours. À moins de 5 % de perte,
+   on convertit 2 à 3 couches. À +50 %, on en convertit 12 (et les lectures d'experts baissent
+   alors d'environ 44 %).
+
+## Étape 5 : deux tentatives contre la dérive cumulée (`sequentiel.py`)
+
+### 5a. Compilation séquentielle « correctrice » : échec
+
+Idée : compiler les couches dans l'ordre de profondeur en propageant deux flux sur tout le
+corpus (intact, et dévié par les couches déjà converties). La cible de chaque table devient « ce
+qu'il faut ajouter au flux dévié pour retomber sur le flux intact ». La table rattrape donc la
+dérive accumulée en amont.
+
+Chaîne de calcul vérifiée : le calcul couche par couche reproduit exactement le modèle (écart
+0,0). Une couche seule redonne les valeurs de l'étape 4 (couche 8 : 9,072 contre 9,060 ; couche 5 :
+9,165 contre 9,156). Le témoin naïf sur 12 couches donne 11,37, contre 11,28 pour la courbe de
+l'étape 4.
+
+| 12 couches converties (4 à 14, plus 16) | Écart du flux (train) | Perplexité (rapport) |
+|---|---|---|
+| Naïf, tables 4 bits | 0,56 | 11,37 |
+| Correctif, tables 4 bits | 0,22 | **125** |
+| Naïf, 4 bits + 16 colonnes géantes en fp16 | – | **11,06** |
+| Correctif, 4 bits + 16 colonnes géantes en fp16 | 0,20 | 14,5 |
+
+Le correctif divise par trois l'écart du flux **sur l'entraînement**, mais il dégrade le texte
+inconnu. La dérive dépend de toute la phrase, pas seulement des 3 derniers tokens. La table
+l'apprend donc par cœur sur l'entraînement et applique sur le test des corrections fausses. C'est
+du surapprentissage. **Piste écartée** sous cette forme.
+
+### 5b. Découverte : les activations massives cassent la quantification 4 bits
+
+Le 125 venait d'abord d'un défaut de stockage. Une ligne de table 4 bits a une seule échelle,
+réglée sur sa plus grande valeur. Or ce modèle, comme la plupart des LLM, a quelques dimensions
+« géantes », créées à la couche 5, des centaines de fois plus grandes que les autres. Dès
+qu'une cible contient ces dimensions, toutes les autres tombent à zéro en 4 bits. Sur un exemple
+synthétique, l'erreur relative passe de 97 % à 10 % en gardant les 4 colonnes géantes en fp16.
+
+Correctif (`TableQ4(cascade, n_exc=16)`) : garder en fp16 les 16 colonnes de plus grande amplitude
+(sur 1 024), soit environ 1,5 % de mémoire en plus. Gain sur la méthode de base (12 couches) :
+**11,37 → 11,06**. C'est petit mais gratuit, et c'est le réglage à garder.

@@ -1,0 +1,13 @@
+Loading weights:   0%|          | 0/218 [00:00<?, ?it/s]Loading weights: 100%|██████████| 218/218 [00:00<00:00, 3098.64it/s]
+ 1 couches en k=1+table (+ couche  8, k1_trig) : perplexité 7.620
+ 2 couches en k=1+table (+ couche  9, k1_rout) : perplexité 7.795
+ 3 couches en k=1+table (+ couche 11, k1_rout) : perplexité 7.931
+ 4 couches en k=1+table (+ couche 13, k1_rout) : perplexité 8.110
+ 5 couches en k=1+table (+ couche  6, k1_trig) : perplexité 8.370
+ 6 couches en k=1+table (+ couche  4, k1_trig) : perplexité 8.681
+ 7 couches en k=1+table (+ couche 10, k1_rout) : perplexité 9.042
+ 8 couches en k=1+table (+ couche  5, k1_trig) : perplexité 9.219
+ 9 couches en k=1+table (+ couche 16, k1_trig) : perplexité 9.612
+10 couches en k=1+table (+ couche 12, k1_trig) : perplexité 10.083
+11 couches en k=1+table (+ couche 14, k1_trig) : perplexité 10.575
+12 couches en k=1+table (+ couche  7, k1_rout) : perplexité 11.284
