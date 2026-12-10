@@ -135,3 +135,73 @@ modèle.
 d'experts est remplacé par la table de ses propres réponses, ajustée ensuite. Le stockage est pensé
 pour la flash d'un téléphone. L'espace devient cependant encombré : il faudra lire ces articles en
 entier avant toute revendication.
+
+## Étape 2 : calibrer les tables sur la prédiction finale, puis les quantifier
+
+**Montage.** On remplace ensemble les blocs d'experts des couches 0, 3, 7, 11 et 17 par
+`matrice + table n-gramme`. La matrice, son biais et les lignes de table deviennent entraînables, et
+tout le reste du modèle est figé. Objectif : que le modèle modifié donne les mêmes probabilités de
+mot suivant que l'original (divergence KL). Script : `calibrer.py`.
+
+Contrainte de cet environnement (15 Go de RAM) : on n'a gardé que les n-grammes vus au moins 2 fois,
+soit 80 645 lignes par couche. Ça handicape le départ : 11,42 au lieu de 9,63 avec toutes les clés
+(étape 1).
+
+**Réglages essayés** (journaux dans `resultats/`) :
+- v1 : pas élevés, une séquence par mise à jour. Le test descend vite (11,42 → **9,31** à 160 pas),
+  puis remonte (9,67 à 320 pas) : c'est instable.
+- v2 et v3 : pas plus petits et gradients accumulés. Trop lents, et la validation était biaisée :
+  elle ne contenait que du code, parce que le corpus est rangé « wiki puis code ».
+- v4 : réglages de v1, validation tirée au hasard, meilleur état conservé. Validation 10,37 → 9,97,
+  puis plateau et dérapage final à 11,13.
+
+**Résultat retenu (v4, meilleur état, documents de test jamais vus) :**
+
+| | Perplexité |
+|---|---:|
+| Modèle original | 7,51 |
+| ÉCHO sur 5 couches, tables compilées (moyennes) | 11,42 |
+| ÉCHO sur 5 couches, **après calibration** | **10,21** |
+
+La calibration réduit l'écart d'environ 31 % (jusqu'à 54 % dans la v1, à un point non choisi),
+mais l'entraînement reste instable.
+
+### Quantification des tables calibrées (une échelle par ligne)
+
+| Précision | Perplexité | Lecture par token et par couche | Taille des 5 tables |
+|---|---:|---:|---:|
+| 16 bits | 10,21 | 2 Ko | 0,83 Go |
+| 8 bits | 10,23 | 1 Ko | 0,41 Go |
+| 4 bits | 10,28 | 0,5 Ko | 0,21 Go |
+| 3 bits | 10,37 | 0,38 Ko | 0,16 Go |
+
+**Les tables supportent très bien la quantification** : en 4 bits, la perplexité ne bouge que de
+0,7 %. Une erreur d'arrondi sur une ligne de table reste locale, alors que sur un poids d'expert
+elle se propage dans des multiplications en chaîne.
+
+**Ordre de grandeur des lectures.** Sur ce modèle, un bloc d'experts lit par token 8 experts × 1,5 M
+de poids, soit ~6 Mo en 4 bits. ÉCHO lit 0,5 Ko sur la flash, plus une matrice de 1 Mo **toujours en
+RAM**. C'est **~12 000 fois moins** de lecture flash par couche remplacée.
+
+### Bilan après deux étapes
+
+- ✅ **Couches de début** : remplaçables presque sans perte (couche 0 : 7,75 contre 7,50).
+- ✅ **Quantification** : quasi gratuite sur les tables, jusqu'à 4 bits.
+- ✅ **Lectures flash** : divisées par ~10 000 sur chaque couche remplacée.
+- ⚠️ **Plusieurs couches à la fois** : +36 % de perplexité après calibration pour 5 couches sur 24.
+  C'est encore trop pour un usage réel.
+- ⚠️ **Calibration** : utile mais instable. Il faudra de vrais réglages (planning de pas, plus de
+  données, toutes les clés).
+
+### Pistes pour l'étape 3
+
+1. **Ne plus élaguer et compiler sur beaucoup plus de texte.** Avec seulement 327 000 tokens, 66 %
+   des trigrammes du test sont inconnus. Une compilation sur des milliards de tokens, faite sur PC,
+   est le levier le plus simple.
+2. **ÉCHO hybride.** Tables pour les couches « lexicales » (début de réseau), vrais experts lus en
+   flash pour les autres. Le gain est alors proportionnel au nombre de couches converties. Il faut
+   mesurer cette proportion sur toutes les couches, pas seulement 6.
+3. **Clé enrichie pour les couches du milieu.** Ajouter au n-gramme un petit code de contexte
+   calculé tôt dans le réseau, connu à l'avance et donc lisible sans attente.
+4. **Passer à un modèle plus grand** (Qwen3.6-35B-A3B, puis DeepSeek-V4-Flash) une fois la recette
+   stabilisée. La compilation se fait sur PC ; seules les tables vont sur le téléphone.
