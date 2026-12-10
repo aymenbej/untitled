@@ -1,16 +1,15 @@
 """Hypothèse fondatrice d'ÉCHO : la sortie d'un bloc d'experts est-elle
 prévisible par une table indexée par une clé bon marché ?
 
-Pour chaque couche enregistrée, on « compile » sur train des substituts, puis on
+Pour chaque couche enregistrée, on « compile » des substituts sur train, puis on
 mesure sur test (documents jamais vus) la part de variance expliquée R² :
 
-  token        table[token courant]
-  bigramme     table[2 derniers tokens]      (repli sur token si clé rare)
-  trigramme    table[3 derniers tokens]      (repli sur bigramme puis token)
-  vq256/vq2048 table[code k-means de l'entrée du bloc]
-  tok×vq64     table[token, code k-means 64] (repli sur token)
-  linéaire     une seule matrice d×d (2 % des poids du bloc), sans table
-  lin+trig     linéaire, puis table trigramme sur le reste
+  token / bigramme / trigramme  table[n derniers tokens], avec repli sur le
+                                n-gramme plus court quand la clé est inconnue
+  vq256 / vq2048                table[code k-means de l'entrée du bloc]
+  tok×vq64                      table[token, code k-means 64]
+  linéaire                      une matrice d×d (2 % des poids du bloc)
+  lin+trig                      matrice, puis table trigramme sur le reste
 
 Usage : python analyser.py TRACES_DIR [couches...]
 """
@@ -19,128 +18,161 @@ import json, sys, time
 import numpy as np
 import torch
 
-V = 49153          # taille du vocabulaire + 1 (sentinelle « début de séquence »)
-LISSAGE = 2.0      # poids du parent dans le lissage hiérarchique des moyennes
+V = 49153          # vocabulaire + 1 (sentinelle « avant le début de la séquence »)
+LISSAGE = 2.0      # poids du parent dans la moyenne lissée d'une clé
+MORCEAU = 32768
 
 
 def cles_ngrammes(ids):
-    """ids (n_seq, T) -> clés uni/bi/tri-grammes aplaties (int64)."""
+    """ids (n_seq, T) -> clés (uni, bi, tri) aplaties, int64."""
     prev = np.full_like(ids, V - 1)
     prev[:, 1:] = ids[:, :-1]
     prev2 = np.full_like(ids, V - 1)
     prev2[:, 2:] = ids[:, :-2]
-    uni = ids.reshape(-1)
-    bi = (prev * V + ids).reshape(-1)
-    tri = ((prev2 * V + prev) * V + ids).reshape(-1)
-    return uni, bi, tri
+    return (ids.reshape(-1), (prev * V + ids).reshape(-1),
+            ((prev2 * V + prev) * V + ids).reshape(-1))
+
+
+def sommes_par_cle(cles, Y):
+    """Somme de Y (float16 ou 32, n×d) par clé, sans recopier Y en entier."""
+    uniq, inv, n = np.unique(cles, return_inverse=True, return_counts=True)
+    S = torch.zeros(len(uniq), Y.shape[1])
+    inv_t = torch.from_numpy(inv)
+    for a in range(0, len(Y), MORCEAU):
+        S.index_add_(0, inv_t[a:a + MORCEAU], torch.from_numpy(np.asarray(Y[a:a + MORCEAU], np.float32)))
+    return uniq, inv, n, S
 
 
 class Table:
-    """Moyenne de Y par clé, lissée vers la prédiction du niveau parent."""
+    """Valeur par clé = moyenne lissée vers la valeur du parent de la clé."""
 
-    def __init__(self, cles, Y, parent_pred):
-        ordre = np.argsort(cles, kind="stable")
-        c = cles[ordre]
-        self.cles, debut, self.n = np.unique(c, return_index=True, return_counts=True)
-        somme = np.add.reduceat(Y[ordre], debut, axis=0)
-        somme_parent = np.add.reduceat(parent_pred[ordre], debut, axis=0)
-        n = self.n[:, None].astype(np.float32)
-        # moyenne lissée : (somme + k * moyenne_parent) / (n + k)
-        self.val = (somme + LISSAGE * somme_parent / n) / (n + LISSAGE)
-        self.val = self.val.astype(np.float32)
+    def __init__(self, cles, Y, valeur_parent):
+        """valeur_parent(indices_tokens) -> valeur du parent pour ces tokens."""
+        self.cles, inv, n, S = sommes_par_cle(cles, Y)
+        premier = np.zeros(len(self.cles), np.int64)
+        premier[inv[::-1]] = np.arange(len(inv))[::-1]   # un token représentant par clé
+        parent = torch.from_numpy(valeur_parent(premier))
+        nn_ = torch.from_numpy(n.astype(np.float32))[:, None]
+        self.val = ((S + LISSAGE * parent) / (nn_ + LISSAGE)).half().numpy()
+        self.n = n
 
-    def predire(self, cles, parent_pred):
-        i = np.searchsorted(self.cles, cles)
-        i = np.clip(i, 0, len(self.cles) - 1)
-        trouve = self.cles[i] == cles
-        out = parent_pred.copy()
-        out[trouve] = self.val[i[trouve]]
-        return out, trouve.mean()
+    def chercher(self, cles):
+        i = np.clip(np.searchsorted(self.cles, cles), 0, len(self.cles) - 1)
+        return i, self.cles[i] == cles
 
 
-def kmeans(X, k, iters=10, graine=0):
+class Cascade:
+    """Racine (vecteur constant) -> token -> bigramme -> trigramme."""
+
+    def __init__(self, cles_train, Y, racine, niveaux=3):
+        self.racine = racine.astype(np.float32)
+        self.tables = []
+        for k in cles_train[:niveaux]:
+            precedente = list(self.tables)
+
+            def parent(idx, precedente=precedente):
+                return self._predire([c[idx] for c in cles_train[:len(precedente)]], precedente)
+            self.tables.append(Table(k, Y, parent))
+
+    def _predire(self, cles, tables):
+        out = np.broadcast_to(self.racine, (len(cles[0]) if cles else 1, len(self.racine))).copy() \
+            if cles else self.racine[None].copy()
+        for t, k in zip(tables, cles):
+            i, ok = t.chercher(k)
+            out[ok] = t.val[i[ok]]
+        return out
+
+    def predire(self, cles):
+        return self._predire(list(cles[:len(self.tables)]), self.tables)
+
+    def couverture(self, cles):
+        return [float(t.chercher(k)[1].mean()) for t, k in zip(self.tables, cles)]
+
+
+def kmeans(X, k, iters=10, graine=0, echantillon=100_000):
     g = torch.Generator().manual_seed(graine)
-    Xt = torch.from_numpy(X)
-    C = Xt[torch.randperm(len(Xt), generator=g)[:k]].clone()
+    idx = torch.randperm(len(X), generator=g)[:echantillon].numpy()
+    Xs = torch.from_numpy(np.asarray(X[np.sort(idx)], np.float32))
+    C = Xs[torch.randperm(len(Xs), generator=g)[:k]].clone()
     for _ in range(iters):
-        a = assigner(Xt, C)
-        somme = torch.zeros_like(C).index_add_(0, a, Xt)
+        a = torch.from_numpy(assigner(Xs, C))
+        somme = torch.zeros_like(C).index_add_(0, a, Xs)
         n = torch.bincount(a, minlength=k).float()[:, None]
-        vide = n[:, 0] == 0
-        C = torch.where(vide[:, None], C, somme / n.clamp(min=1))
+        C = torch.where(n == 0, C, somme / n.clamp(min=1))
     return C
 
 
-def assigner(Xt, C, lot=65536):
-    out = []
-    c2 = (C * C).sum(1)
-    for i in range(0, len(Xt), lot):
-        x = Xt[i:i + lot]
+def assigner(X, C):
+    out, c2 = [], (C * C).sum(1)
+    for a in range(0, len(X), MORCEAU):
+        x = X[a:a + MORCEAU] if torch.is_tensor(X) else torch.from_numpy(np.asarray(X[a:a + MORCEAU], np.float32))
         out.append((c2[None, :] - 2 * x @ C.T).argmin(1))
-    return torch.cat(out)
+    return torch.cat(out).numpy().astype(np.int64)
 
 
 def ridge(X, Y, lam=1.0):
-    Xb = np.hstack([X, np.ones((len(X), 1), np.float32)])
-    A = Xb.T @ Xb + lam * np.eye(Xb.shape[1], dtype=np.float32)
-    W = np.linalg.solve(A, Xb.T @ Y)
-    return lambda Z: np.hstack([Z, np.ones((len(Z), 1), np.float32)]) @ W
+    d = X.shape[1]
+    A = torch.zeros(d + 1, d + 1, dtype=torch.float64)
+    B = torch.zeros(d + 1, Y.shape[1], dtype=torch.float64)
+    for a in range(0, len(X), MORCEAU):
+        x = torch.from_numpy(np.asarray(X[a:a + MORCEAU], np.float32)).double()
+        x = torch.cat([x, torch.ones(len(x), 1, dtype=torch.float64)], 1)
+        A += x.T @ x
+        B += x.T @ torch.from_numpy(np.asarray(Y[a:a + MORCEAU], np.float32)).double()
+    W = torch.linalg.solve(A + lam * torch.eye(d + 1, dtype=torch.float64), B).float()
+
+    def f(Z):
+        out = np.empty((len(Z), W.shape[1]), np.float32)
+        for a in range(0, len(Z), MORCEAU):
+            z = torch.from_numpy(np.asarray(Z[a:a + MORCEAU], np.float32))
+            out[a:a + MORCEAU] = (z @ W[:-1] + W[-1]).numpy()
+        return out
+    return f
 
 
 def r2(Y, P, moyenne):
-    return 1 - ((Y - P) ** 2).sum() / ((Y - moyenne) ** 2).sum()
-
-
-def table_ngram(cles_tr, cles_te, Ytr, base_tr, base_te):
-    """Cascade token -> bigramme -> trigramme ; renvoie les prédictions test."""
-    preds, couverture = {}, {}
-    p_tr, p_te = base_tr, base_te
-    for nom, ktr, kte in zip(("token", "bigramme", "trigramme"), cles_tr, cles_te):
-        t = Table(ktr, Ytr, p_tr)
-        p_tr, _ = t.predire(ktr, p_tr)
-        p_te, cov = t.predire(kte, p_te)
-        preds[nom], couverture[nom] = p_te, cov
-    return preds, couverture
+    Y = np.asarray(Y, np.float32)
+    return float(1 - ((Y - P) ** 2).sum() / ((Y - moyenne) ** 2).sum())
 
 
 def analyser_couche(d, l):
     t0 = time.time()
     ids_tr, ids_te = np.load(f"{d}/train/ids.npy"), np.load(f"{d}/test/ids.npy")
-    Xtr = np.load(f"{d}/train/X{l}.npy").astype(np.float32)
-    Ytr = np.load(f"{d}/train/Y{l}.npy").astype(np.float32)
+    Xtr, Ytr = np.load(f"{d}/train/X{l}.npy", mmap_mode="r"), np.load(f"{d}/train/Y{l}.npy", mmap_mode="r")
     Xte = np.load(f"{d}/test/X{l}.npy").astype(np.float32)
     Yte = np.load(f"{d}/test/Y{l}.npy").astype(np.float32)
-    mu = Ytr.mean(0)
+    mu = np.zeros(Ytr.shape[1], np.float64)
+    for a in range(0, len(Ytr), MORCEAU):
+        mu += np.asarray(Ytr[a:a + MORCEAU], np.float64).sum(0)
+    mu = (mu / len(Ytr)).astype(np.float32)
     k_tr, k_te = cles_ngrammes(ids_tr), cles_ngrammes(ids_te)
     res = {"couche": l}
 
-    base_tr = np.broadcast_to(mu, Ytr.shape).copy()
-    base_te = np.broadcast_to(mu, Yte.shape).copy()
-    preds, cov = table_ngram(k_tr, k_te, Ytr, base_tr, base_te)
-    for nom, p in preds.items():
-        res[nom] = r2(Yte, p, mu)
-        res[f"couverture_{nom}"] = float(cov[nom])
+    for niv, nom in ((1, "token"), (2, "bigramme"), (3, "trigramme")):
+        c = Cascade(k_tr, Ytr, mu, niv)
+        res[nom] = r2(Yte, c.predire(k_te), mu)
+    res["couverture_test"] = [round(x, 3) for x in c.couverture(k_te)]
 
-    Xtr_t, Xte_t = torch.from_numpy(Xtr), torch.from_numpy(Xte)
     for k in (256, 2048):
         C = kmeans(Xtr, k)
-        a_tr, a_te = assigner(Xtr_t, C).numpy(), assigner(Xte_t, C).numpy()
-        t = Table(a_tr.astype(np.int64), Ytr, base_tr)
-        res[f"vq{k}"] = r2(Yte, t.predire(a_te.astype(np.int64), base_te)[0], mu)
+        a_tr, a_te = assigner(Xtr, C), assigner(Xte, C)
+        t = Cascade((a_tr,), Ytr, mu, 1)
+        res[f"vq{k}"] = r2(Yte, t.predire((a_te,)), mu)
 
     C = kmeans(Xtr, 64)
-    a_tr, a_te = assigner(Xtr_t, C).numpy(), assigner(Xte_t, C).numpy()
-    t_tok = Table(k_tr[0], Ytr, base_tr)
-    p_tr, _ = t_tok.predire(k_tr[0], base_tr)
-    p_te, _ = t_tok.predire(k_te[0], base_te)
-    t = Table(k_tr[0] * 64 + a_tr, Ytr, p_tr)
-    res["tok×vq64"] = r2(Yte, t.predire(k_te[0] * 64 + a_te, p_te)[0], mu)
+    a_tr, a_te = assigner(Xtr, C), assigner(Xte, C)
+    t = Cascade((k_tr[0], k_tr[0] * 64 + a_tr), Ytr, mu, 2)
+    res["tok×vq64"] = r2(Yte, t.predire((k_te[0], k_te[0] * 64 + a_te)), mu)
 
     lin = ridge(Xtr, Ytr)
-    l_tr, l_te = lin(Xtr), lin(Xte)
+    l_te = lin(Xte)
     res["linéaire"] = r2(Yte, l_te, mu)
-    preds, _ = table_ngram(k_tr, k_te, Ytr, l_tr, l_te)
-    res["lin+trig"] = r2(Yte, preds["trigramme"], mu)
+    # Reste après la matrice, puis table trigramme sur ce reste (racine 0).
+    Rtr = np.empty(Ytr.shape, np.float16)
+    for a in range(0, len(Ytr), MORCEAU):
+        Rtr[a:a + MORCEAU] = np.asarray(Ytr[a:a + MORCEAU], np.float32) - lin(Xtr[a:a + MORCEAU])
+    c = Cascade(k_tr, Rtr, np.zeros_like(mu), 3)
+    res["lin+trig"] = r2(Yte, l_te + c.predire(k_te), mu)
     res["secondes"] = round(time.time() - t0)
     return res
 
@@ -155,4 +187,4 @@ if __name__ == "__main__":
         tous.append(r)
         print(json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()},
                          ensure_ascii=False), flush=True)
-    json.dump(tous, open(f"{d}/r2.json", "w"), indent=1, default=float)
+    json.dump(tous, open(f"{d}/r2_{'_'.join(map(str, couches))}.json", "w"), indent=1)

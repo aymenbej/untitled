@@ -16,7 +16,7 @@ import torch
 from transformers import AutoModelForCausalLM
 
 sys.path.insert(0, os.path.dirname(__file__))
-from analyser import Table, cles_ngrammes, ridge  # noqa: E402
+from analyser import Cascade, cles_ngrammes, ridge  # noqa: E402
 
 COUCHES = [0, 3, 7, 11, 17, 23]
 
@@ -24,36 +24,36 @@ COUCHES = [0, 3, 7, 11, 17, 23]
 class Substitut:
     def __init__(self, d, l, genre):
         ids = np.load(f"{d}/train/ids.npy")
-        Y = np.load(f"{d}/train/Y{l}.npy").astype(np.float32)
-        self.genre, self.mu = genre, Y.mean(0)
-        self.lin = None
+        Y = np.load(f"{d}/train/Y{l}.npy", mmap_mode="r")
+        mu = np.asarray(Y, np.float32).mean(0) if genre != "lin+trig" else None
+        self.lin, self.cascade = None, None
+        cles = cles_ngrammes(ids)
         if genre.startswith("lin"):
-            X = np.load(f"{d}/train/X{l}.npy").astype(np.float32)
+            X = np.load(f"{d}/train/X{l}.npy", mmap_mode="r")
             self.lin = ridge(X, Y)
-            base = self.lin(X)
-            del X
-        else:
-            base = np.broadcast_to(self.mu, Y.shape).copy()
-        self.tables = []
-        if "trig" in genre:
-            for k in cles_ngrammes(ids):
-                t = Table(k, Y, base)
-                base, _ = t.predire(k, base)
-                t.val = t.val.astype(np.float16)
-                self.tables.append(t)
-        del Y, base
+        if genre == "moyenne":
+            self.mu = mu
+        elif genre == "trig":
+            self.cascade = Cascade(cles, Y, mu, 3)
+        elif genre == "lin+trig":
+            R = np.empty(Y.shape, np.float16)
+            for a in range(0, len(Y), 32768):
+                R[a:a + 32768] = np.asarray(Y[a:a + 32768], np.float32) - self.lin(X[a:a + 32768])
+            self.cascade = Cascade(cles, R, np.zeros(Y.shape[1], np.float32), 3)
+            del R
+        self.genre = genre
 
     def __call__(self, ids, X):
         B, T, D = X.shape
-        if self.lin is not None:
-            p = self.lin(X.reshape(-1, D).numpy().astype(np.float32))
-        else:
+        if self.genre == "moyenne":
             p = np.broadcast_to(self.mu, (B * T, D)).copy()
-        for t, k in zip(self.tables, cles_ngrammes(ids)):
-            i = np.clip(np.searchsorted(t.cles, k), 0, len(t.cles) - 1)
-            ok = t.cles[i] == k
-            p[ok] = t.val[i[ok]]
-        return torch.from_numpy(p.astype(np.float32)).view(B, T, D)
+        else:
+            p = np.zeros((B * T, D), np.float32)
+            if self.lin is not None:
+                p += self.lin(X.reshape(-1, D).numpy())
+            if self.cascade is not None:
+                p += self.cascade.predire(cles_ngrammes(ids))
+        return torch.from_numpy(p).view(B, T, D)
 
 
 def perplexite(m, seqs, substituts):
