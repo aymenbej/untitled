@@ -1,0 +1,260 @@
+{
+ "base_selection": 9.002102918082544,
+ "base_rapport": 7.5128778481795075,
+ "couches": {
+  "0": {
+   "moyenne": 840.2134187986447,
+   "trig": 11.222717756691376,
+   "lin+trig": 9.120445424141696,
+   "octets_table_trig": 179492310
+  },
+  "1": {
+   "moyenne": 16.875030584172766,
+   "trig": 10.27336799771734,
+   "lin+trig": 9.694427361518292,
+   "octets_table_trig": 179492310
+  },
+  "2": {
+   "moyenne": 10.382486126211637,
+   "trig": 9.704137936397096,
+   "lin+trig": 9.583136913209259,
+   "octets_table_trig": 179492310
+  },
+  "3": {
+   "moyenne": 9.779583749401183,
+   "trig": 9.366622259148814,
+   "lin+trig": 9.21826682727354,
+   "octets_table_trig": 179492310
+  },
+  "4": {
+   "moyenne": 9.817560637821009,
+   "trig": 9.394634602504508,
+   "lin+trig": 9.195181592544595,
+   "octets_table_trig": 179492310
+  },
+  "5": {
+   "moyenne": 204635.0935811417,
+   "trig": 111.12004186077861,
+   "lin+trig": 26665.827301740715,
+   "octets_table_trig": 179492310
+  },
+  "6": {
+   "moyenne": 9.378889867851964,
+   "trig": 9.390252227876903,
+   "lin+trig": 9.311652224526412,
+   "octets_table_trig": 179492310
+  },
+  "7": {
+   "moyenne": 9.458036568144163,
+   "trig": 9.376351956467156,
+   "lin+trig": 9.379075605879907,
+   "octets_table_trig": 179492310
+  },
+  "8": {
+   "moyenne": 9.218196223023648,
+   "trig": 9.226857243713845,
+   "lin+trig": 9.175918582337136,
+   "octets_table_trig": 179492310
+  },
+  "9": {
+   "moyenne": 9.27881643646937,
+   "trig": 9.239072588373272,
+   "lin+trig": 9.171835447685387,
+   "octets_table_trig": 179492310
+  },
+  "10": {
+   "moyenne": 9.306785297665698,
+   "trig": 9.27288261219096,
+   "lin+trig": 9.130105651581884,
+   "octets_table_trig": 179492310
+  },
+  "11": {
+   "moyenne": 9.294792331315431,
+   "trig": 9.26723566805658,
+   "lin+trig": 9.196559694711395,
+   "octets_table_trig": 179492310
+  },
+  "12": {
+   "moyenne": 9.402150502434404,
+   "trig": 9.309837077247481,
+   "lin+trig": 9.18237678462685,
+   "octets_table_trig": 179492310
+  },
+  "13": {
+   "moyenne": 9.205596674037057,
+   "trig": 9.203536275622213,
+   "lin+trig": 9.134482994429824,
+   "octets_table_trig": 179492310
+  },
+  "14": {
+   "moyenne": 9.395028125347633,
+   "trig": 9.319094515855875,
+   "lin+trig": 9.21263968937584,
+   "octets_table_trig": 179492310
+  },
+  "15": {
+   "moyenne": 9.603926100960459,
+   "trig": 9.439122903698973,
+   "lin+trig": 9.280973485064935,
+   "octets_table_trig": 179492310
+  },
+  "16": {
+   "moyenne": 9.738087191619247,
+   "trig": 9.388106433205639,
+   "lin+trig": 9.258809225979585,
+   "octets_table_trig": 179492310
+  },
+  "17": {
+   "moyenne": 9.951739931627912,
+   "trig": 9.527569280578525,
+   "lin+trig": 9.452753940724731,
+   "octets_table_trig": 179492310
+  },
+  "18": {
+   "moyenne": 10.198004439539362,
+   "trig": 9.69561921513137,
+   "lin+trig": 9.663893452954014,
+   "octets_table_trig": 179492310
+  },
+  "19": {
+   "moyenne": 10.078787978920342,
+   "trig": 9.793626034634627,
+   "lin+trig": 9.724209885938293,
+   "octets_table_trig": 179492310
+  },
+  "20": {
+   "moyenne": 10.316217303229282,
+   "trig": 10.082071571873751,
+   "lin+trig": 9.93749433635957,
+   "octets_table_trig": 179492310
+  },
+  "21": {
+   "moyenne": 10.598836889608465,
+   "trig": 10.46717037700907,
+   "lin+trig": 10.33660102856884,
+   "octets_table_trig": 179492310
+  },
+  "22": {
+   "moyenne": 10.867907118592324,
+   "trig": 10.572107936348287,
+   "lin+trig": 10.2319664992084,
+   "octets_table_trig": 179492310
+  },
+  "23": {
+   "moyenne": 12.811589477581201,
+   "trig": 16.81057717328474,
+   "lin+trig": 17.34088866144281,
+   "octets_table_trig": 179492310
+  }
+ },
+ "courbe": [
+  {
+   "nb_couches": 1,
+   "couche_ajoutee": 0,
+   "substitut": "lin+trig",
+   "ppl": 7.766070932236896
+  },
+  {
+   "nb_couches": 2,
+   "couche_ajoutee": 10,
+   "substitut": "lin+trig",
+   "ppl": 7.912671692815159
+  },
+  {
+   "nb_couches": 3,
+   "couche_ajoutee": 13,
+   "substitut": "lin+trig",
+   "ppl": 8.199643361385938
+  },
+  {
+   "nb_couches": 4,
+   "couche_ajoutee": 9,
+   "substitut": "lin+trig",
+   "ppl": 8.646192757619177
+  },
+  {
+   "nb_couches": 5,
+   "couche_ajoutee": 8,
+   "substitut": "lin+trig",
+   "ppl": 9.087779849327468
+  },
+  {
+   "nb_couches": 6,
+   "couche_ajoutee": 12,
+   "substitut": "lin+trig",
+   "ppl": 9.63979293288721
+  },
+  {
+   "nb_couches": 7,
+   "couche_ajoutee": 4,
+   "substitut": "lin+trig",
+   "ppl": 10.431327060584866
+  },
+  {
+   "nb_couches": 8,
+   "couche_ajoutee": 11,
+   "substitut": "lin+trig",
+   "ppl": 10.954181142493695
+  },
+  {
+   "nb_couches": 9,
+   "couche_ajoutee": 14,
+   "substitut": "lin+trig",
+   "ppl": 11.530264301055665
+  },
+  {
+   "nb_couches": 10,
+   "couche_ajoutee": 3,
+   "substitut": "lin+trig",
+   "ppl": 13.099958951979513
+  },
+  {
+   "nb_couches": 11,
+   "couche_ajoutee": 16,
+   "substitut": "lin+trig",
+   "ppl": 14.13149253795676
+  },
+  {
+   "nb_couches": 12,
+   "couche_ajoutee": 15,
+   "substitut": "lin+trig",
+   "ppl": 15.206813495209675
+  },
+  {
+   "nb_couches": 13,
+   "couche_ajoutee": 6,
+   "substitut": "lin+trig",
+   "ppl": 19.213408558657477
+  },
+  {
+   "nb_couches": 14,
+   "couche_ajoutee": 7,
+   "substitut": "trig",
+   "ppl": 19.77351722907412
+  },
+  {
+   "nb_couches": 15,
+   "couche_ajoutee": 17,
+   "substitut": "lin+trig",
+   "ppl": 22.382384678862575
+  },
+  {
+   "nb_couches": 16,
+   "couche_ajoutee": 2,
+   "substitut": "lin+trig",
+   "ppl": 23.76464856307134
+  },
+  {
+   "nb_couches": 17,
+   "couche_ajoutee": 18,
+   "substitut": "lin+trig",
+   "ppl": 27.316644904899256
+  },
+  {
+   "nb_couches": 18,
+   "couche_ajoutee": 1,
+   "substitut": "lin+trig",
+   "ppl": 32.13287141588735
+  }
+ ]
+}

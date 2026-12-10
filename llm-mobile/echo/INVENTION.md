@@ -205,3 +205,75 @@ RAM**. C'est **~12 000 fois moins** de lecture flash par couche remplacée.
    calculé tôt dans le réseau, connu à l'avance et donc lisible sans attente.
 4. **Passer à un modèle plus grand** (Qwen3.6-35B-A3B, puis DeepSeek-V4-Flash) une fois la recette
    stabilisée. La compilation se fait sur PC ; seules les tables vont sur le téléphone.
+
+## Étape 3 : quelle part du modèle peut-on convertir ?
+
+**Montage.** Les 24 couches sont mesurées une par une. Les tables sont compilées par moyenne, sans
+calibration, avec **toutes les clés** et des valeurs en **4 bits**. Le meilleur substitut est choisi
+sur un jeu de sélection (séquences test 32 à 63, intact : 9,00) et la courbe cumulée est mesurée
+sur un jeu de rapport distinct (séquences 0 à 31, intact : 7,51). Script : `toutes_couches.py`,
+résultats : `resultats/toutes_couches.json`.
+
+### 3a. Coût de chaque couche convertie seule (meilleur substitut)
+
+| Couches | Coût en perplexité | Lecture |
+|---|---|---|
+| 0, 3, 4, 8, 9, 10, 11, 12, 13, 14 | **+1,3 à +2,4 %** | faciles |
+| 6, 7, 15, 16 | +2,9 à +4,2 % | assez faciles |
+| 1, 2, 17, 18, 19 | +5 à +8 % | moyennes |
+| 20, 21, 22 | +10 à +15 % | difficiles |
+| **5** | **×12** (bloc supprimé : perplexité 204 635) | intouchable |
+| **23** | +87 % (pire que supprimer le bloc) | intouchable |
+
+La couche 5 est un cas à part. Sans son bloc d'experts, le modèle s'effondre complètement, sans
+doute parce qu'elle fabrique les « activations massives » dont le réseau se sert comme repères
+internes. Une table ne la remplace pas. La couche 23 aussi résiste : sa sortie tient dans quelques
+grandes dimensions que le 4 bits abîme.
+
+Chaque table de couche pèse 179 Mo en 4 bits, avec toutes les clés vues sur 327 000 tokens.
+
+### 3b. Courbe cumulée : on convertit les couches de la plus facile à la plus difficile
+
+| Couches converties | Perplexité (intact 7,51) | Écart |
+|---:|---:|---:|
+| 1 | 7,77 | +3 % |
+| 2 | 7,91 | +5 % |
+| 3 | 8,20 | +9 % |
+| 4 | 8,65 | +15 % |
+| 5 | 9,09 | +21 % |
+| 6 | 9,64 | +28 % |
+| 8 | 10,95 | +46 % |
+| 10 | 13,10 | +74 % |
+| 12 | 15,21 | ×2 |
+| 15 | 22,38 | ×3 |
+| 18 | 32,13 | ×4,3 |
+
+Mesure arrêtée à 18 couches par un redémarrage de la machine. Les 6 restantes sont les plus
+difficiles.
+
+### Ce que l'étape 3 nous apprend
+
+1. **Prises une à une, la plupart des couches se remplacent bien** : 14 couches sur 24 coûtent
+   moins de 4,5 %.
+2. **Les erreurs s'additionnent bien plus vite que leur somme.** Les 6 premières couches coûtent
+   ~10 % si on additionne leurs coûts individuels, mais **+28 %** quand on les convertit ensemble.
+   Chaque table pousse un peu l'état interne hors de ce qu'ont vu les tables suivantes, et l'écart
+   s'amplifie. C'est **le** verrou de la méthode, et c'est ce que la calibration conjointe
+   (étape 2) cherche à corriger.
+3. **Deux couches sont intouchables** (5 et 23). Toute version finale gardera de vrais experts
+   pour elles.
+4. **Bilan chiffré honnête de la recette actuelle** (moyennes compilées sur 327 000 tokens, sans
+   calibration) : à moins de 5 % de perte, on convertit **2 couches sur 24**. Les lectures flash des
+   experts baissent alors d'environ 8 %. On est loin d'un « modèle énorme qui tourne facilement ».
+
+### Pistes pour l'étape 4
+
+1. **Table + 1 vrai expert.** Garder le seul expert le plus fort (sur les 8 choisis) et laisser la
+   table fournir le reste. On lit 8 fois moins d'experts, et l'expert conservé ancre la sortie sur
+   l'état réel, ce qui devrait freiner la dérive cumulée du point 2. C'est le prochain test à faire :
+   un compromis entre ÉCHO pur et les experts complets.
+2. **Calibration conjointe sur de nombreuses couches**, avec un vrai réglage : planning des pas,
+   plus de données, toutes les clés. L'étape 2 a montré qu'elle réduit l'écart de 31 % sur 5
+   couches.
+3. **Compilation massive.** Aujourd'hui 66 % des trigrammes du test sont inconnus. Sur PC, avec des
+   milliards de tokens, la couverture et la qualité des moyennes montent fortement.

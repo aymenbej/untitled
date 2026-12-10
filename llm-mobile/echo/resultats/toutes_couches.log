@@ -1,0 +1,44 @@
+Loading weights:   0%|          | 0/218 [00:00<?, ?it/s]Loading weights:  61%|██████    | 133/218 [00:00<00:00, 1326.79it/s]Loading weights: 100%|██████████| 218/218 [00:00<00:00, 1801.47it/s]
+intact : sélection 9.002, rapport 7.513
+couche  0 : supprimée  840.213 | trig 11.223 | lin+trig 9.120 -> lin+trig  (145s)
+couche  1 : supprimée   16.875 | trig 10.273 | lin+trig 9.694 -> lin+trig  (125s)
+couche  2 : supprimée   10.382 | trig 9.704 | lin+trig 9.583 -> lin+trig  (120s)
+couche  3 : supprimée    9.780 | trig 9.367 | lin+trig 9.218 -> lin+trig  (144s)
+couche  4 : supprimée    9.818 | trig 9.395 | lin+trig 9.195 -> lin+trig  (123s)
+couche  5 : supprimée 204635.094 | trig 111.120 | lin+trig 26665.827 -> trig  (105s)
+couche  6 : supprimée    9.379 | trig 9.390 | lin+trig 9.312 -> lin+trig  (114s)
+couche  7 : supprimée    9.458 | trig 9.376 | lin+trig 9.379 -> trig  (141s)
+couche  8 : supprimée    9.218 | trig 9.227 | lin+trig 9.176 -> lin+trig  (121s)
+couche  9 : supprimée    9.279 | trig 9.239 | lin+trig 9.172 -> lin+trig  (125s)
+couche 10 : supprimée    9.307 | trig 9.273 | lin+trig 9.130 -> lin+trig  (121s)
+couche 11 : supprimée    9.295 | trig 9.267 | lin+trig 9.197 -> lin+trig  (142s)
+couche 12 : supprimée    9.402 | trig 9.310 | lin+trig 9.182 -> lin+trig  (117s)
+couche 13 : supprimée    9.206 | trig 9.204 | lin+trig 9.134 -> lin+trig  (124s)
+couche 14 : supprimée    9.395 | trig 9.319 | lin+trig 9.213 -> lin+trig  (125s)
+couche 15 : supprimée    9.604 | trig 9.439 | lin+trig 9.281 -> lin+trig  (123s)
+couche 16 : supprimée    9.738 | trig 9.388 | lin+trig 9.259 -> lin+trig  (125s)
+couche 17 : supprimée    9.952 | trig 9.528 | lin+trig 9.453 -> lin+trig  (144s)
+couche 18 : supprimée   10.198 | trig 9.696 | lin+trig 9.664 -> lin+trig  (125s)
+couche 19 : supprimée   10.079 | trig 9.794 | lin+trig 9.724 -> lin+trig  (124s)
+couche 20 : supprimée   10.316 | trig 10.082 | lin+trig 9.937 -> lin+trig  (120s)
+couche 21 : supprimée   10.599 | trig 10.467 | lin+trig 10.337 -> lin+trig  (123s)
+couche 22 : supprimée   10.868 | trig 10.572 | lin+trig 10.232 -> lin+trig  (120s)
+couche 23 : supprimée   12.812 | trig 16.811 | lin+trig 17.341 -> trig  (142s)
+ 1 couches converties (+ couche  0, lin+trig) : perplexité 7.766
+ 2 couches converties (+ couche 10, lin+trig) : perplexité 7.913
+ 3 couches converties (+ couche 13, lin+trig) : perplexité 8.200
+ 4 couches converties (+ couche  9, lin+trig) : perplexité 8.646
+ 5 couches converties (+ couche  8, lin+trig) : perplexité 9.088
+ 6 couches converties (+ couche 12, lin+trig) : perplexité 9.640
+ 7 couches converties (+ couche  4, lin+trig) : perplexité 10.431
+ 8 couches converties (+ couche 11, lin+trig) : perplexité 10.954
+ 9 couches converties (+ couche 14, lin+trig) : perplexité 11.530
+10 couches converties (+ couche  3, lin+trig) : perplexité 13.100
+11 couches converties (+ couche 16, lin+trig) : perplexité 14.131
+12 couches converties (+ couche 15, lin+trig) : perplexité 15.207
+13 couches converties (+ couche  6, lin+trig) : perplexité 19.213
+14 couches converties (+ couche  7, trig) : perplexité 19.774
+15 couches converties (+ couche 17, lin+trig) : perplexité 22.382
+16 couches converties (+ couche  2, lin+trig) : perplexité 23.765
+17 couches converties (+ couche 18, lin+trig) : perplexité 27.317
+18 couches converties (+ couche  1, lin+trig) : perplexité 32.133
