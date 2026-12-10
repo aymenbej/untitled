@@ -99,9 +99,12 @@ def main():
                     hv = h_vrai[a:a + LOT]
                     attv, _ = couche.self_attn(hidden_states=couche.input_layernorm(hv),
                                                position_embeddings=pe(b), attention_mask=None)
-                    xv = couche.post_attention_layernorm(hv + attv * rm)
-                    cible = moe(xv).float().reshape(-1, D)
-                    h_vrai[a:a + LOT] = hv + attv * rm + moe(xv) * rm
+                    xv = couche.post_attention_layernorm(hv + attv * rm).reshape(-1, D)
+                    yv = moe(xv.view(b, T, D))
+                    cible = yv.float().reshape(-1, D)
+                    _, wv, iv = moe.router(xv)            # résidu relatif au top-k INTACT (comme l'étape 4)
+                    cible = cible - experts_k(moe, xv, iv, wv, K).float() + pk.float()
+                    h_vrai[a:a + LOT] = hv + attv * rm + yv * rm
                 lignes = slice(a * T, (a + b) * T)
                 R[lignes] = (cible - pk.float()).numpy()
                 mid[a:a + LOT] = md
