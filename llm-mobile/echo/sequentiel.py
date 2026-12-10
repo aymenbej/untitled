@@ -34,6 +34,7 @@ from toutes_couches import TableQ4  # noqa: E402
 from hybride import Hybride, cles_routage, experts_k, perplexite  # noqa: E402
 
 LOT = 8
+N_EXC = int(os.environ.get("N_EXC", 0))   # colonnes géantes gardées en fp16
 K = 1
 
 
@@ -107,7 +108,7 @@ def main():
                 part_k[a:a + LOT] = pk.view(b, T, D)
                 idx_tout[lignes] = idx.numpy()
             cles = cles_ngrammes(ids) if genre[l] == "trig" else cles_routage(ids, idx_tout, K)
-            table = TableQ4(Cascade(cles, R, np.zeros(D, np.float32), 3))
+            table = TableQ4(Cascade(cles, R, np.zeros(D, np.float32), 3), N_EXC)
             del R
             pred = torch.from_numpy(table.predire(cles)).view(n_seq, T, D)
             h_devie = mid + ((part_k.float() + pred).to(torch.bfloat16) * rm)
@@ -125,7 +126,7 @@ def main():
     p_selection = perplexite(m, test[32:64], subst)
     sortie = f"{d}/sequentiel.json"
     res = json.load(open(sortie)) if os.path.exists(sortie) else {}
-    res[f"{mode}_{len(S)}"] = {"couches": S, "genres": genre, "ppl_rapport": p_rapport,
+    res[f"{mode}_{len(S)}_exc{N_EXC}"] = {"couches": S, "genres": genre, "ppl_rapport": p_rapport,
                                "ppl_selection": p_selection, "journal": journal}
     json.dump(res, open(sortie, "w"), indent=1, default=str)
     print(f"{mode} — {len(S)} couches converties : perplexité rapport {p_rapport:.3f} | sélection {p_selection:.3f}",

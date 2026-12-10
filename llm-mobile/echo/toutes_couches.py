@@ -28,22 +28,28 @@ MORCEAU = 32768
 class TableQ4:
     """Cascade n-gramme dont les valeurs sont stockées en 4 bits (2 par octet)."""
 
-    def __init__(self, cascade):
+    def __init__(self, cascade, n_exc=0):
+        """n_exc : nombre de colonnes « géantes » (activations massives) gardées en fp16."""
         self.racine = cascade.racine
         self.niveaux = []
+        self.exc = []
         for t in cascade.tables:
             v = torch.from_numpy(t.val.astype(np.float32))
+            if n_exc:
+                cols = np.sort(v.abs().amax(0).topk(n_exc).indices.numpy())
+                self.exc.append((cols, v[:, cols].half().numpy()))
+                v[:, cols] = 0
             echelle = v.abs().amax(1, keepdim=True).clamp(min=1e-8) / 7
             q = ((v / echelle).round().clamp(-7, 7) + 8).to(torch.uint8)
             paquet = (q[:, 0::2] | (q[:, 1::2] << 4)).numpy()
             self.niveaux.append((t.cles, paquet, echelle.half().numpy()))
 
     def octets(self):
-        return sum(c.nbytes + p.nbytes + e.nbytes for c, p, e in self.niveaux)
+        return sum(c.nbytes + p.nbytes + e.nbytes for c, p, e in self.niveaux) + sum(v.nbytes for _, v in self.exc)
 
     def predire(self, cles):
         out = np.broadcast_to(self.racine, (len(cles[0]), len(self.racine))).copy()
-        for (c, p, e), k in zip(self.niveaux, cles):
+        for n, ((c, p, e), k) in enumerate(zip(self.niveaux, cles)):
             i = np.clip(np.searchsorted(c, k), 0, len(c) - 1)
             ok = c[i] == k
             if not ok.any():
@@ -52,7 +58,11 @@ class TableQ4:
             q = np.empty((len(b), b.shape[1] * 2), np.float32)
             q[:, 0::2] = (b & 15).astype(np.float32) - 8
             q[:, 1::2] = (b >> 4).astype(np.float32) - 8
-            out[ok] = q * e[i[ok]].astype(np.float32)
+            q *= e[i[ok]].astype(np.float32)
+            if self.exc:
+                cols, v = self.exc[n]
+                q[:, cols] = v[i[ok]].astype(np.float32)
+            out[ok] = q
         return out
 
 
