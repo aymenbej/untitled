@@ -1,0 +1,16 @@
+Loading weights:   0%|          | 0/218 [00:00<?, ?it/s]Loading weights: 100%|██████████| 218/218 [00:00<00:00, 3985.07it/s]
+couche 0 : 80645 lignes de table, rms reste 0.250 (18s)
+couche 3 : 80645 lignes de table, rms reste 0.074 (16s)
+couche 7 : 80645 lignes de table, rms reste 0.097 (17s)
+couche 11 : 80645 lignes de table, rms reste 0.126 (17s)
+couche 17 : 80645 lignes de table, rms reste 0.343 (17s)
+original 7.513 | ÉCHO avant calibration 11.420
+validation avant : 11.836
+pas 40/640  KL 0.2291  137s
+pas 80/640  KL 0.2119  267s
+pas 120/640  KL 0.2200  405s
+  -> validation : 11.712  (meilleur, gardé)
+pas 160/640  KL 0.2150  556s
+pas 200/640  KL 0.2390  690s
+pas 240/640  KL 0.2308  826s
+  -> validation : 11.744

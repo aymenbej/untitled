@@ -25,7 +25,7 @@ MIN_VUS = 2
 LOT = int(os.environ.get("LOT", 2))
 ACCUM = int(os.environ.get("ACCUM", 4))   # séquences par mise à jour
 N_TEST = 32
-N_VAL = 16                                   # séquences train écartées : choix du meilleur état
+N_VAL = 24                                   # séquences train écartées : choix du meilleur état
 
 
 class Echo(torch.nn.Module):
@@ -124,7 +124,9 @@ def main():
     journal["ppl_echo_avant"] = perplexite(m, test, etat, echos, True)
     print(f"original {journal['ppl_original']:.3f} | ÉCHO avant calibration {journal['ppl_echo_avant']:.3f}", flush=True)
 
-    val, train = train[-N_VAL:], train[:-N_VAL]
+    # Validation tirée au hasard (le corpus est rangé wiki puis code : la fin n'est que du code).
+    choix = np.random.default_rng(1).permutation(len(train))
+    val, train = train[np.sort(choix[:N_VAL])], train[np.sort(choix[N_VAL:])]
     lr_dense = float(os.environ.get("LR_DENSE", 5e-6))
     lr_table = float(os.environ.get("LR_TABLE", 0.005)) * np.mean([e.rms for e in echos.values()])
     opt_dense = torch.optim.Adam([p for e in echos.values() for p in (e.W, e.b)], lr=lr_dense)
@@ -155,7 +157,7 @@ def main():
         pertes.append(perte.item())
         if (step + 1) % 40 == 0:
             print(f"pas {step + 1}/{pas}  KL {np.mean(pertes[-40:]):.4f}  {time.time() - t0:.0f}s", flush=True)
-        if (step + 1) % 128 == 0 or step + 1 == pas:
+        if (step + 1) % int(os.environ.get("EVAL", 128)) == 0 or step + 1 == pas:
             p = perplexite(m, val, etat, echos, True)
             suivi.append((step + 1, p))
             garde = p < meilleur
