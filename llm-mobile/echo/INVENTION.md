@@ -461,3 +461,46 @@ suivantes, quelle que soit la façon d'indexer la table.
 Conséquence : avec une table de moyennes, on ne peut gagner qu'en réduisant l'erreur de chaque
 couche (garder plus de vrais experts, k=2), ou en entraînant les couches suivantes à tolérer
 l'approximation (calibration conjointe, étape 2, ou réentraînement léger).
+
+## Étape 7 : 2 experts + table, courbe cumulée (`hybride.py … courbe 2`)
+
+Sur les 9 couches où k=2 a été mesuré, ordonnées de la plus facile à la plus difficile (rapport,
+intact 7,51) :
+
+| Couches | Ajoutée | 2 experts + table | 1 expert + table (étape 4, même nombre de couches) |
+|---|---|---|---|
+| 1 | 8 | 7,60 (+1,1 %) | 7,62 |
+| 2 | 5 | 7,64 (+1,6 %) | 7,80 |
+| 3 | 11 | 7,72 (+2,8 %) | 7,93 |
+| 4 | 17 | 7,85 (+4,5 %) | 8,11 |
+| 5 | 14 | 7,96 (+5,9 %) | 8,37 |
+| 6 | 20 | 8,13 (+8,1 %) | 8,68 |
+| 7 | 22 | 8,39 (+11,7 %) | 9,04 |
+| 8 | 1 | 9,35 (+24 %) | – |
+| 9 | 23 | 11,39 (+52 %) | – |
+
+À **lectures d'experts égales**, k=2 vaut mieux que k=1. Avec 7 couches en k=2, on économise
+7 × 6/8 ≈ 5,25 couches d'experts (~22 % des lectures) pour +11,7 %. Avec k=1, la même économie
+(6 couches × 7/8) coûte +16 %. Les couches 1 et 23 sont à garder intactes.
+
+## Bilan final
+
+| Configuration | Lectures d'experts économisées | Perte de perplexité |
+|---|---|---|
+| 3 couches, 2 experts + table | ~9 % | +3 % |
+| 5 couches, 2 experts + table | ~16 % | +6 % |
+| 7 couches, 2 experts + table | ~22 % | +12 % |
+| 12 couches, 1 expert + table (+ colonnes fp16) | ~44 % | +47 % |
+
+ÉCHO tient sa promesse **locale** : une table de 0,5 Ko par token remplace 6 ou 7 experts sur 8
+dans une couche, pour ~1-2 % de perte, là où la simple réduction de K s'effondre. Il ne tient pas
+sa promesse **globale**. Les erreurs de moyenne s'amplifient de couche en couche, et ni une
+meilleure clé (état caché), ni plus de données, ni une correction de dérive à la compilation ne
+l'empêchent. Sans réentraînement, ÉCHO est un compresseur d'appoint d'environ 10 à 20 % des
+lectures pour quelques pour cent de qualité. Il ne permet pas de faire tourner sur un téléphone un
+modèle de 300 milliards de paramètres ou plus.
+
+La suite logique, hors de portée d'un CPU : **réentraîner légèrement** (quelques milliers de pas,
+par distillation) le modèle *avec* ses tables en place. Les couches en aval apprennent alors à
+tolérer l'approximation, ce que la calibration de l'étape 2 avait commencé à montrer (−31 % d'écart
+sur 5 couches).

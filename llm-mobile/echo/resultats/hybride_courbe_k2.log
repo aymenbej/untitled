@@ -1,0 +1,9 @@
+ 1 couches en k=2+table (+ couche  8, k2_rout) : perplexité 7.597
+ 2 couches en k=2+table (+ couche  5, k2_trig) : perplexité 7.636
+ 3 couches en k=2+table (+ couche 11, k2_trig) : perplexité 7.723
+ 4 couches en k=2+table (+ couche 17, k2_rout) : perplexité 7.852
+ 5 couches en k=2+table (+ couche 14, k2_rout) : perplexité 7.955
+ 6 couches en k=2+table (+ couche 20, k2_trig) : perplexité 8.125
+ 7 couches en k=2+table (+ couche 22, k2_rout) : perplexité 8.392
+ 8 couches en k=2+table (+ couche  1, k2_trig) : perplexité 9.348
+ 9 couches en k=2+table (+ couche 23, k2_trig) : perplexité 11.393

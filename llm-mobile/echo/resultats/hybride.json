@@ -221,5 +221,61 @@
    "substitut": "k1_rout",
    "ppl": 11.283673196779853
   }
+ ],
+ "courbe_k2": [
+  {
+   "nb_couches": 1,
+   "couche_ajoutee": 8,
+   "substitut": "k2_rout",
+   "ppl": 7.5965213508553875
+  },
+  {
+   "nb_couches": 2,
+   "couche_ajoutee": 5,
+   "substitut": "k2_trig",
+   "ppl": 7.636279293577705
+  },
+  {
+   "nb_couches": 3,
+   "couche_ajoutee": 11,
+   "substitut": "k2_trig",
+   "ppl": 7.72282626250315
+  },
+  {
+   "nb_couches": 4,
+   "couche_ajoutee": 17,
+   "substitut": "k2_rout",
+   "ppl": 7.851708197956176
+  },
+  {
+   "nb_couches": 5,
+   "couche_ajoutee": 14,
+   "substitut": "k2_rout",
+   "ppl": 7.954850574415874
+  },
+  {
+   "nb_couches": 6,
+   "couche_ajoutee": 20,
+   "substitut": "k2_trig",
+   "ppl": 8.124789826414425
+  },
+  {
+   "nb_couches": 7,
+   "couche_ajoutee": 22,
+   "substitut": "k2_rout",
+   "ppl": 8.391753972872117
+  },
+  {
+   "nb_couches": 8,
+   "couche_ajoutee": 1,
+   "substitut": "k2_trig",
+   "ppl": 9.347720765913579
+  },
+  {
+   "nb_couches": 9,
+   "couche_ajoutee": 23,
+   "substitut": "k2_trig",
+   "ppl": 11.392548789868396
+  }
  ]
 }
