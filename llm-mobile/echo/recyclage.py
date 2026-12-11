@@ -36,7 +36,8 @@ COUCHES = [int(c) for c in os.environ.get("COUCHES", "4,5,6,7,8,9,10,11,12,13,14
 N_TRAIN_SEQ = int(os.environ.get("N_TRAIN_SEQ", 320))
 NIV = int(os.environ.get("NIV", 2))
 QBITS = int(os.environ.get("QBITS", 4))
-PUR = os.environ.get("PUR", "0") == "1"   # 1 : aucun expert remplacé ; on lit chaque expert choisi absent du cache          # 4 : TableQ4 ; 16 : valeurs fp16 (diagnostic)
+PUR = os.environ.get("PUR", "0") == "1"
+TAU = float(os.environ.get("TAU", 0))     # mode pur : un expert absent du cache de poids < TAU est sauté (pas lu)   # 1 : aucun expert remplacé ; on lit chaque expert choisi absent du cache          # 4 : TableQ4 ; 16 : valeurs fp16 (diagnostic)
 
 
 class TableF16:
@@ -117,8 +118,15 @@ class Recyclage:
                 idx[b, t] = ch
                 inc = np.fromiter((e in cache for e in ch), bool, TOPK)
                 if PUR:
-                    self.lectures += int((~inc).sum())
-                    inc[:] = True
+                    garde = np.ones(TOPK, bool)
+                    if TAU:
+                        lw = lg[b, t, ch]
+                        ww = np.exp(lw - lw.max())
+                        ww /= ww.sum()
+                        garde = inc | (ww >= TAU)
+                        garde[0] = True
+                    self.lectures += int((~inc & garde).sum())
+                    inc = garde
                 elif not inc[0]:
                     self.lectures += 1
                     inc[0] = True
@@ -131,6 +139,9 @@ class Recyclage:
         idx_t = torch.from_numpy(idx.reshape(-1, TOPK))
         w = torch.softmax(torch.gather(logits, 1, idx_t), -1)          # poids : logits d'origine
         ex = torch.from_numpy(exact.reshape(-1, TOPK))
+        if PUR and TAU:                                                # experts sautés : renormalisation
+            w = w * ex
+            w = w / w.sum(1, keepdim=True)
         out = self.moe.experts(h, idx_t, (w * ex).to(h.dtype)).float()
         manque = np.nonzero(~exact.reshape(-1))[0]
         if len(manque):
@@ -157,7 +168,7 @@ def main():
             print(f"couche {l:2d} compilée : {subst[l].table.octets() / 1e6:.0f} Mo  ({time.time() - t0:.0f}s)",
                   flush=True)
     for C, lam in VARIANTES:
-        cle = (f"pur_C{int(C)}_lam{lam:g}_{len(COUCHES)}c" if PUR
+        cle = (f"pur_C{int(C)}_lam{lam:g}_tau{TAU:g}_{len(COUCHES)}c" if PUR
                else f"C{int(C)}_lam{lam:g}_niv{NIV}_q{QBITS}_{len(COUCHES)}c")
         if cle in res:
             continue
@@ -171,7 +182,7 @@ def main():
         res[cle] = {"C": C, "lambda": lam, "ppl_rapport": p, "lectures_par_tok_couche": lect,
                     "experts_exacts_par_tok_couche": exa, "couches": COUCHES}
         json.dump(res, open(sortie, "w"), indent=1)
-        print(f"C={int(C)} λ={lam:g} : perplexité {p:.3f} | lectures/token/couche {lect:.3f} "
+        print(f"C={int(C)} λ={lam:g} τ={TAU:g} : perplexité {p:.3f} | lectures/token/couche {lect:.3f} "
               f"(contre 8) | experts exacts {exa:.2f}", flush=True)
 
 
