@@ -144,7 +144,7 @@ class Recyclage:
             w = w / w.sum(1, keepdim=True)
         out = self.moe.experts(h, idx_t, (w * ex).to(h.dtype)).float()
         manque = np.nonzero(~exact.reshape(-1))[0]
-        if len(manque):
+        if len(manque) and not PUR:
             cles = tuple(k[manque] for k in cles_slots(ids, idx.reshape(-1, TOPK)))
             pred = torch.from_numpy(self.table.predire(cles[:NIV]))
             out.index_add_(0, torch.from_numpy(manque // TOPK), pred)
