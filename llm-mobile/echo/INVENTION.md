@@ -504,3 +504,70 @@ La suite logique, hors de portée d'un CPU : **réentraîner légèrement** (que
 par distillation) le modèle *avec* ses tables en place. Les couches en aval apprennent alors à
 tolérer l'approximation, ce que la calibration de l'étape 2 avait commencé à montrer (−31 % d'écart
 sur 5 couches).
+
+## Étape 8 : l'équipe d'agents, et la piste du cache d'experts (`recyclage.py`)
+
+Trois agents de recherche ont travaillé en parallèle : veille scientifique, budget matériel du
+téléphone et invention. Leurs conclusions convergent.
+- **Matériel.** Pour DeepSeek-V4-Flash, la partie dense (~3,7 Go relus en RAM à chaque token)
+  plafonne le téléphone vers ~2 tok/s même avec une flash infinie. Le cache ne tient que 2 à 5 %
+  des experts. Le plafond honnête sans réentraînement est de 0,5 à 0,9 tok/s.
+- **Levier principal.** C'est la **localité du routage** : réutiliser les experts déjà en RAM.
+- **Littérature.** Le routage « favorisant le cache » (Qualcomm, 2412.00099) annonce plus de 50 % de
+  défauts de cache en moins pour 0,1 à 3 % de perplexité.
+
+### 8a. Recyclage avec tables par expert (12 couches) : échec
+
+Les experts choisis qui sont en cache (LRU de C experts par couche) sont calculés exactement. Le
+top-1 est lu s'il manque, et les autres experts absents sont remplacés par une table
+(token, expert). Le témoin C=0 donne **59,7**, contre 11,06 avec la table de résidu sur trigramme.
+Ce n'est pas la quantification : en fp16, on obtient 59,1. Des tables par expert indexées par un
+seul token sont trop pauvres. Avec C=8 : 28,4 pour 0,36 lecture par token et par couche. Avec C=4
+et λ=2 : 28,1 pour 0,026 lecture. Les lectures s'effondrent, mais la qualité reste mauvaise.
+Indice précieux tout de même : un fort biais vers le cache **améliore** la qualité, car il
+remplace moins d'experts par des tables. Déformer le routage coûte moins cher qu'approximer.
+
+### 8b. Routage favorisant le cache, sans aucune table, sur les 24 couches : succès
+
+Les 8 experts choisis sont toujours calculés exactement. On ajoute un bonus λ aux logits du routeur
+pour les experts présents dans le cache de la couche. Les poids restent la softmax des logits
+d'origine. Les lectures comptées sont les experts choisis absents du cache. Variante τ : un expert
+absent de poids < τ est sauté, et les poids sont renormalisés. Jeu de rapport, intact : 7,512.
+
+| Cache par couche | λ | τ | Perplexité | Lectures/token/couche (sur 8) |
+|---|---|---|---|---|
+| 4 (12,5 %) | 0 | 0 | 7,512 (+0 %) | 6,38 (−20 %) |
+| 4 | 0,5 | 0 | 7,574 (+0,8 %) | 5,67 (−29 %) |
+| 4 | 1 | 0 | 7,628 (+1,5 %) | 5,01 (−37 %) |
+| 4 | 2 | 0 | 8,209 (+9,3 %) | 4,18 (−48 %) |
+| 8 (25 %) | 0 | 0 | 7,512 (+0 %) | 4,13 (−48 %) |
+| 8 | 0 | 0,05 | 7,583 (+0,9 %) | 3,84 (−52 %) |
+| 8 | 0,5 | 0,05 | 7,629 (+1,6 %) | **3,07 (−62 %)** |
+| 8 | 1 | 0 | 8,015 (+6,7 %) | 2,32 (−71 %) |
+| 8 | 0 | 0,10 | 9,681 (+29 %) | 2,31 (−71 %) |
+| 2 (6 %) | 1 | 0 | 7,513 (+0 %) | 6,40 (−20 %) |
+
+**Ce que l'étape 8 nous apprend**
+1. **À lectures égales, c'est la meilleure méthode testée, et de loin.** −62 % de lectures pour
+   +1,6 % sur les 24 couches. ÉCHO, lui, donnait −44 % de lectures pour +47 %.
+2. **Orienter le routeur vaut bien mieux que sauter des experts** : à ~2,3 lectures, +6,7 % avec le
+   biais contre +29 % avec le saut. C'est aussi pour ça que réduire K casse dans Flash-MoE.
+3. **Rien à compiler, rien à entraîner.** La méthode vit entièrement dans le moteur d'inférence :
+   quelques lignes autour du routeur.
+4. **Limite à ne pas cacher.** Granite a 32 experts par couche, donc C=8 représente 25 % des experts
+   en RAM. Sur DeepSeek-V4-Flash (256 experts, top-6), un téléphone de 12 Go n'en garde que 2 à 5 %,
+   ce qui correspond à C≈1-2 ici, et le gain mesuré tombe alors à ~20 %. La localité du routage de
+   chaque grand modèle est l'inconnue décisive. Elle se mesure sur PC avec ses traces de routage :
+   courbe taux de réussite / taille de cache / λ.
+
+## Synthèse après huit étapes
+
+Pour un gros MoE sur téléphone, la combinaison la plus solide issue de ce travail est la suivante :
+- **routage favorisant le cache** (étape 8b), sur toutes les couches ;
+- **ÉCHO « 1-2 experts + table »**, seulement sur quelques couches choisies (étapes 4 et 7) ;
+- **colonnes géantes en fp16** pour toute table ou quantification agressive (étape 5b).
+
+Elle réduit fortement les lectures, sans réentraînement. Le gain réel sur un modèle de 284 à 1 600
+milliards de paramètres dépend de la localité de son routage, qui reste à mesurer. Selon le budget
+matériel, ~1 tok/s sur le Redmi est atteignable. 2 tok/s demanderait en plus de réentraîner le
+routeur à réutiliser les experts.

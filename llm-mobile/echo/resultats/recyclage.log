@@ -1,0 +1,49 @@
+couche  4 compilée : 52 Mo  (29s)
+couche  5 compilée : 73 Mo  (29s)
+couche  6 compilée : 66 Mo  (29s)
+couche  7 compilée : 62 Mo  (31s)
+couche  8 compilée : 65 Mo  (31s)
+couche  9 compilée : 65 Mo  (29s)
+couche 10 compilée : 62 Mo  (28s)
+couche 11 compilée : 61 Mo  (30s)
+couche 12 compilée : 60 Mo  (29s)
+couche 13 compilée : 60 Mo  (29s)
+couche 14 compilée : 61 Mo  (30s)
+couche 16 compilée : 60 Mo  (31s)
+C=0 λ=0 : perplexité 59.712 | lectures/token/couche 1.000 (contre 8) | experts exacts 1.00
+C=2 λ=0 : perplexité 45.912 | lectures/token/couche 0.690 (contre 8) | experts exacts 1.76
+C=4 λ=0 : perplexité 37.371 | lectures/token/couche 0.540 (contre 8) | experts exacts 2.40
+C=8 λ=0 : perplexité 28.384 | lectures/token/couche 0.357 (contre 8) | experts exacts 3.50
+C=2 λ=1 : perplexité 61.124 | lectures/token/couche 0.337 (contre 8) | experts exacts 2.07
+C=4 λ=1 : perplexité 38.878 | lectures/token/couche 0.148 (contre 8) | experts exacts 3.18
+C=2 λ=2 : perplexité 41.251 | lectures/token/couche 0.120 (contre 8) | experts exacts 2.05
+C=4 λ=2 : perplexité 28.101 | lectures/token/couche 0.026 (contre 8) | experts exacts 3.29
+couche  4 compilée : 193 Mo  (22s)
+couche  5 compilée : 271 Mo  (23s)
+couche  6 compilée : 244 Mo  (23s)
+couche  7 compilée : 231 Mo  (23s)
+couche  8 compilée : 243 Mo  (24s)
+couche  9 compilée : 240 Mo  (23s)
+couche 10 compilée : 231 Mo  (22s)
+couche 11 compilée : 226 Mo  (22s)
+couche 12 compilée : 223 Mo  (22s)
+couche 13 compilée : 221 Mo  (24s)
+couche 14 compilée : 227 Mo  (23s)
+couche 16 compilée : 223 Mo  (22s)
+C=0 λ=0 : perplexité 59.057 | lectures/token/couche 1.000 (contre 8) | experts exacts 1.00
+C=4 λ=0 : perplexité 37.475 | lectures/token/couche 0.539 (contre 8) | experts exacts 2.40
+C=8 λ=0 : perplexité 28.168 | lectures/token/couche 0.357 (contre 8) | experts exacts 3.51
+C=4 λ=1 : perplexité 38.157 | lectures/token/couche 0.148 (contre 8) | experts exacts 3.18
+C=4 λ=0 : perplexité 7.512 | lectures/token/couche 6.380 (contre 8) | experts exacts 8.00
+C=2 λ=1 : perplexité 7.513 | lectures/token/couche 6.400 (contre 8) | experts exacts 8.00
+C=4 λ=0.5 : perplexité 7.574 | lectures/token/couche 5.668 (contre 8) | experts exacts 8.00
+C=4 λ=1 : perplexité 7.628 | lectures/token/couche 5.009 (contre 8) | experts exacts 8.00
+C=4 λ=2 : perplexité 8.209 | lectures/token/couche 4.175 (contre 8) | experts exacts 8.00
+C=8 λ=0 : perplexité 7.512 | lectures/token/couche 4.131 (contre 8) | experts exacts 8.00
+C=8 λ=1 : perplexité 8.015 | lectures/token/couche 2.323 (contre 8) | experts exacts 8.00
+C=8 λ=0 τ=0.05 : perplexité 7.583 | lectures/token/couche 3.839 (contre 8) | experts exacts 7.68
+C=8 λ=0.5 τ=0.05 : perplexité 7.629 | lectures/token/couche 3.066 (contre 8) | experts exacts 7.86
+C=4 λ=1 τ=0.05 : perplexité 7.710 | lectures/token/couche 4.884 (contre 8) | experts exacts 7.89
+C=8 λ=1 τ=0.05 : perplexité 8.101 | lectures/token/couche 2.278 (contre 8) | experts exacts 7.95
+C=8 λ=0 τ=0.1 : perplexité 9.681 | lectures/token/couche 2.309 (contre 8) | experts exacts 5.95
+C=8 λ=0.5 τ=0.1 : perplexité 9.397 | lectures/token/couche 2.219 (contre 8) | experts exacts 6.91
