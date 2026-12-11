@@ -35,6 +35,20 @@ NE, TOPK = 32, 8
 COUCHES = [int(c) for c in os.environ.get("COUCHES", "4,5,6,7,8,9,10,11,12,13,14,16").split(",")]
 N_TRAIN_SEQ = int(os.environ.get("N_TRAIN_SEQ", 320))
 NIV = int(os.environ.get("NIV", 2))
+QBITS = int(os.environ.get("QBITS", 4))          # 4 : TableQ4 ; 16 : valeurs fp16 (diagnostic)
+
+
+class TableF16:
+    """Même interface que TableQ4, valeurs gardées en fp16 (sans quantification 4 bits)."""
+
+    def __init__(self, cascade):
+        self.c = cascade
+
+    def octets(self):
+        return sum(t.cles.nbytes + t.val.nbytes for t in self.c.tables)
+
+    def predire(self, cles):
+        return self.c.predire(cles)
 VARIANTES = [tuple(float(a) for a in v.split(":"))
              for v in os.environ.get("VARIANTES", "0:0,2:0,4:0,8:0,2:1,4:1,2:2,4:2").split(",")]
 
@@ -67,7 +81,8 @@ def compiler(m, d, l):
                 Ys[a:a + MORCEAU, j] = moe.experts(x, ii[:, j:j + 1].contiguous(),
                                                    ww[:, j:j + 1].contiguous()).float().numpy()
     Ys = Ys.reshape(n * TOPK, -1)
-    table = TableQ4(Cascade(cles_slots(ids, idx), Ys, np.zeros(Ys.shape[1], np.float32), NIV), 16)
+    casc = Cascade(cles_slots(ids, idx), Ys, np.zeros(Ys.shape[1], np.float32), NIV)
+    table = TableQ4(casc, 16) if QBITS == 4 else TableF16(casc)
     del Ys
     return table
 
@@ -137,7 +152,7 @@ def main():
         print(f"couche {l:2d} compilée : {subst[l].table.octets() / 1e6:.0f} Mo  ({time.time() - t0:.0f}s)",
               flush=True)
     for C, lam in VARIANTES:
-        cle = f"C{int(C)}_lam{lam:g}_niv{NIV}_{len(COUCHES)}c"
+        cle = f"C{int(C)}_lam{lam:g}_niv{NIV}_q{QBITS}_{len(COUCHES)}c"
         if cle in res:
             continue
         for s in subst.values():
