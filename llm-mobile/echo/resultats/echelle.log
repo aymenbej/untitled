@@ -1,0 +1,13 @@
+Loading weights:   0%|          | 0/218 [00:00<?, ?it/s]Loading weights: 100%|██████████| 218/218 [00:00<00:00, 4036.96it/s]
+couche  3 trig  12.5 % (40,960 tokens) : perplexité 9.393  (35s)
+couche  3 trig  25.0 % (81,920 tokens) : perplexité 9.363  (36s)
+couche  3 trig  50.0 % (163,840 tokens) : perplexité 9.362  (36s)
+couche  3 trig 100.0 % (327,680 tokens) : perplexité 9.272  (37s)
+couche 10 trig  12.5 % (40,960 tokens) : perplexité 9.160  (34s)
+couche 10 trig  25.0 % (81,920 tokens) : perplexité 9.154  (30s)
+couche 10 trig  50.0 % (163,840 tokens) : perplexité 9.154  (33s)
+couche 10 trig 100.0 % (327,680 tokens) : perplexité 9.160  (40s)
+couche 18 trig  12.5 % (40,960 tokens) : perplexité 9.302  (32s)
+couche 18 trig  25.0 % (81,920 tokens) : perplexité 9.294  (28s)
+couche 18 trig  50.0 % (163,840 tokens) : perplexité 9.302  (33s)
+couche 18 trig 100.0 % (327,680 tokens) : perplexité 9.277  (37s)

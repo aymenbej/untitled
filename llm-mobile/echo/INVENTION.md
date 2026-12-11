@@ -383,3 +383,47 @@ synthétique, l'erreur relative passe de 97 % à 10 % en gardant les 4 colonnes 
 Correctif (`TableQ4(cascade, n_exc=16)`) : garder en fp16 les 16 colonnes de plus grande amplitude
 (sur 1 024), soit environ 1,5 % de mémoire en plus. Gain sur la méthode de base (12 couches) :
 **11,37 → 11,06**. C'est petit mais gratuit, et c'est le réglage à garder.
+
+### 5c. Test d'échelle des données (`echelle.py`) : la compilation massive n'y changera presque rien
+
+Table « 1 expert + trigramme » compilée avec une fraction croissante des 327 680 tokens
+d'entraînement (sous-ensembles emboîtés, jeu de sélection, intact : 9,00) :
+
+| Couche | 41 k tokens | 82 k | 164 k | 328 k |
+|---|---|---|---|---|
+| 3 | 9,39 (+4,3 %) | 9,36 | 9,36 | 9,27 (+3,0 %) |
+| 10 | 9,16 (+1,8 %) | 9,15 | 9,15 | 9,16 (+1,8 %) |
+| 18 | 9,30 (+3,3 %) | 9,29 | 9,30 | 9,28 (+3,1 %) |
+
+Multiplier les données par 8 ne gagne que 0 à 1,3 point de pourcentage. La courbe est presque
+plate. L'erreur restante ne vient donc pas d'un manque d'exemples. Elle vient de ce que la clé
+(3 tokens et le routage) **ne détermine pas** la sortie : le même trigramme appelle des sorties
+différentes selon le reste de la phrase. Compiler des milliards de tokens ne fermera pas cet
+écart. C'est un mur structurel de toute approche « table indexée par une clé courte ».
+
+## Bilan honnête après cinq étapes
+
+**Ce qui marche, et c'est nouveau par rapport à Flash-MoE :**
+- *1 expert sur 8 + une table de résidus 4 bits* remplace un bloc MoE pour +0,7 à +5 % de
+  perplexité sur 21 couches sur 24, là où la simple réduction de K s'effondre (+10 à +2 100 %).
+  Coût : 0,5 Ko de lecture flash par token et par couche pour la table, au lieu de 7 experts
+  (~6 Mo à 4 bits pour un modèle de la taille de DeepSeek).
+- Garder en fp16 les quelques colonnes « géantes » est indispensable dès que les tables portent
+  le flux résiduel.
+
+**Ce qui bloque :**
+- Les erreurs des couches converties **s'amplifient** en traversant le réseau : 12 couches sur
+  24 coûtent +47 % (11,06 contre 7,51), alors que chaque couche seule coûte ~2 %.
+- Les deux remèdes testés échouent : la correction de dérive sur-apprend (14,5), et plus de
+  données ne sert presque à rien (courbe plate).
+
+**Ce que cela veut dire pour le « modèle énorme sur téléphone » :**
+Sous sa forme actuelle, ÉCHO est un **compresseur partiel** : il permet de lire environ 40 % de
+moins d'experts au prix d'une perte de qualité nette (+20 à +50 %). Il ne permet pas de faire
+tenir un modèle de 300 à 1 600 milliards de paramètres sur un téléphone à qualité intacte.
+
+**La seule piste restante qui attaque la cause** (la clé ne contient pas assez de contexte) :
+une clé tirée de l'état caché lui-même, par exemple un hachage ou une quantification vectorielle
+de x, plutôt que des tokens. C'est le principe de la mémoire produit-clé (PKM) ou d'Engram.
+Mais il faut alors **ré-entraîner** le modèle avec ces mémoires, ce qui sort de la « compilation
+sans entraînement » d'ÉCHO, et du calcul faisable ici sur CPU.
