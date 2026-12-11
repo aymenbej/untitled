@@ -35,7 +35,8 @@ NE, TOPK = 32, 8
 COUCHES = [int(c) for c in os.environ.get("COUCHES", "4,5,6,7,8,9,10,11,12,13,14,16").split(",")]
 N_TRAIN_SEQ = int(os.environ.get("N_TRAIN_SEQ", 320))
 NIV = int(os.environ.get("NIV", 2))
-QBITS = int(os.environ.get("QBITS", 4))          # 4 : TableQ4 ; 16 : valeurs fp16 (diagnostic)
+QBITS = int(os.environ.get("QBITS", 4))
+PUR = os.environ.get("PUR", "0") == "1"   # 1 : aucun expert remplacé ; on lit chaque expert choisi absent du cache          # 4 : TableQ4 ; 16 : valeurs fp16 (diagnostic)
 
 
 class TableF16:
@@ -115,7 +116,10 @@ class Recyclage:
                 ch = ch[np.argsort(-l[ch])]
                 idx[b, t] = ch
                 inc = np.fromiter((e in cache for e in ch), bool, TOPK)
-                if not inc[0]:
+                if PUR:
+                    self.lectures += int((~inc).sum())
+                    inc[:] = True
+                elif not inc[0]:
                     self.lectures += 1
                     inc[0] = True
                 exact[b, t] = inc
@@ -148,11 +152,13 @@ def main():
     subst = {}
     for l in COUCHES:
         t0 = time.time()
-        subst[l] = Recyclage(m.model.layers[l].block_sparse_moe, compiler(m, d, l))
-        print(f"couche {l:2d} compilée : {subst[l].table.octets() / 1e6:.0f} Mo  ({time.time() - t0:.0f}s)",
-              flush=True)
+        subst[l] = Recyclage(m.model.layers[l].block_sparse_moe, None if PUR else compiler(m, d, l))
+        if not PUR:
+            print(f"couche {l:2d} compilée : {subst[l].table.octets() / 1e6:.0f} Mo  ({time.time() - t0:.0f}s)",
+                  flush=True)
     for C, lam in VARIANTES:
-        cle = f"C{int(C)}_lam{lam:g}_niv{NIV}_q{QBITS}_{len(COUCHES)}c"
+        cle = (f"pur_C{int(C)}_lam{lam:g}_{len(COUCHES)}c" if PUR
+               else f"C{int(C)}_lam{lam:g}_niv{NIV}_q{QBITS}_{len(COUCHES)}c")
         if cle in res:
             continue
         for s in subst.values():
