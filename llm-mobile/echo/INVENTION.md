@@ -427,3 +427,37 @@ une clé tirée de l'état caché lui-même, par exemple un hachage ou une quant
 de x, plutôt que des tokens. C'est le principe de la mémoire produit-clé (PKM) ou d'Engram.
 Mais il faut alors **ré-entraîner** le modèle avec ces mémoires, ce qui sort de la « compilation
 sans entraînement » d'ÉCHO, et du calcul faisable ici sur CPU.
+
+## Étape 6 : une clé tirée de l'état caché (`etat.py`)
+
+Pour attaquer le mur structurel de l'étape 5c, on change la clé, sans rien réentraîner. On
+quantifie vectoriellement x, l'entrée réelle du bloc MoE : k-means grossier à 256 centroïdes,
+puis quantification produit à 2 × 256 centroïdes, soit 65 536 cellules. Cet état contient tout le
+contexte de la phrase **et** la dérive due aux couches converties en amont. Sur téléphone, la clé
+coûte une recherche de plus proche centroïde (~770 produits scalaires), bien moins qu'un expert.
+Toujours 1 expert + table 4 bits + 16 colonnes géantes en fp16.
+
+| Couche (sélection, intact 9,00) | trigramme | état (VQ → PQ → PQ+token) | token → token+VQ → token+PQ |
+|---|---|---|---|
+| 3 | **9,256** | 9,312 | 9,333 |
+| 8 | 9,061 | **9,056** | 9,069 |
+| 10 | 9,139 | **9,110** | 9,113 |
+| 13 | **9,140** | 9,144 | 9,143 |
+| 18 | **9,256** | 9,327 | 9,331 |
+| 22 | 9,456 | **9,419** | 9,429 |
+
+| 12 couches converties (rapport, intact 7,51) | Perplexité |
+|---|---|
+| trigramme / routage (étape 5b) | 11,06 |
+| état | 11,07 |
+| token + état | 11,07 |
+
+**Résultat : aucune différence.** Même une clé qui « voit » l'état réel, dérive comprise, ne freine
+pas l'accumulation. Cela réfute l'explication « la table ne voit pas la dérive ». La perte vient de
+l'erreur de moyenne elle-même : chaque table remplace une réponse exacte par la moyenne de sa
+cellule, et ce petit écart, d'environ 2 % par couche, s'amplifie en traversant les couches
+suivantes, quelle que soit la façon d'indexer la table.
+
+Conséquence : avec une table de moyennes, on ne peut gagner qu'en réduisant l'erreur de chaque
+couche (garder plus de vrais experts, k=2), ou en entraînant les couches suivantes à tolérer
+l'approximation (calibration conjointe, étape 2, ou réentraînement léger).

@@ -1,0 +1,8 @@
+couche  3 : trig 9.256 | vq 9.312 | tokvq 9.333  (125s)
+couche  8 : trig 9.061 | vq 9.056 | tokvq 9.069  (109s)
+couche 10 : trig 9.139 | vq 9.110 | tokvq 9.113  (110s)
+couche 13 : trig 9.140 | vq 9.144 | tokvq 9.143  (120s)
+couche 18 : trig 9.256 | vq 9.327 | tokvq 9.331  (120s)
+couche 22 : trig 9.456 | vq 9.419 | tokvq 9.429  (118s)
+cumul vq — 12 couches : perplexité rapport 11.073
+cumul tokvq — 12 couches : perplexité rapport 11.065
