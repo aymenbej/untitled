@@ -613,7 +613,7 @@ ni à compiler. Avec un bonus de 1, on divise par 5 à 9 pour environ +4 %.
 
 Le routage de ce grand modèle est bien plus « collant » que celui de Granite 1B : 3,2 experts
 partagés sur 8 entre tokens voisins, contre ~4 sur 8 avec 32 experts. Rapporté au nombre
-d'experts, c'est 10 fois plus que Granite. Les grands MoE à experts fins sont donc les **meilleurs**
+d'experts, c'est environ 13 fois le hasard, contre environ 2 fois pour Granite. Les grands MoE à experts fins sont donc les **meilleurs**
 candidats pour cette méthode, pas les pires, contrairement à ce que craignait le budget de
 l'étape 8.
 
