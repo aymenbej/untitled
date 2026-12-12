@@ -1,0 +1,46 @@
+corpus : 16 séquences × 512 tokens
+[transformers] You tried to access the `ExpertsInterface` with a `config._experts_implementation` set to `None`. This is expected if you use an Expert Module as a standalone Module. If this is not the case, something went wrong with the dispatch of `config._experts_implementation`
+couche  0 (linear_attention) : 26s
+couche  1 (linear_attention) : 14s
+couche  2 (linear_attention) : 38s
+couche  3 (full_attention) : 9s
+couche  4 (linear_attention) : 38s
+couche  5 (linear_attention) : 13s
+couche  6 (linear_attention) : 42s
+couche  7 (full_attention) : 8s
+couche  8 (linear_attention) : 84s
+couche  9 (linear_attention) : 11s
+couche 10 (linear_attention) : 14s
+couche 11 (full_attention) : 52s
+couche 12 (linear_attention) : 10s
+couche 13 (linear_attention) : 14s
+couche 14 (linear_attention) : 89s
+couche 15 (full_attention) : 7s
+couche 16 (linear_attention) : 13s
+couche 17 (linear_attention) : 62s
+couche 18 (linear_attention) : 12s
+couche 19 (full_attention) : 9s
+couche 20 (linear_attention) : 317s
+couche 21 (linear_attention) : 12s
+couche 22 (linear_attention) : 13s
+couche 23 (full_attention) : 64s
+couche 24 (linear_attention) : 11s
+couche 25 (linear_attention) : 14s
+couche 26 (linear_attention) : 58s
+couche 27 (full_attention) : 7s
+couche 28 (linear_attention) : 13s
+couche 29 (linear_attention) : 53s
+couche 30 (linear_attention) : 11s
+couche 31 (full_attention) : 10s
+couche 32 (linear_attention) : 51s
+couche 33 (linear_attention) : 12s
+couche 34 (linear_attention) : 44s
+couche 35 (full_attention) : 8s
+couche 36 (linear_attention) : 46s
+couche 37 (linear_attention) : 13s
+couche 38 (linear_attention) : 67s
+couche 39 (full_attention) : 37s
+flux C=0 λ=0 : perplexité 3.271
+flux C=13 λ=0.5 : perplexité 3.273
+flux C=13 λ=1 : perplexité 3.389
+flux C=26 λ=1 : perplexité 3.403

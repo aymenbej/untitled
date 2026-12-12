@@ -571,3 +571,59 @@ Elle réduit fortement les lectures, sans réentraînement. Le gain réel sur un
 milliards de paramètres dépend de la localité de son routage, qui reste à mesurer. Selon le budget
 matériel, ~1 tok/s sur le Redmi est atteignable. 2 tok/s demanderait en plus de réentraîner le
 routeur à réutiliser les experts.
+
+## Étape 9 : la localité du routage d'un VRAI gros MoE (`localite.py`, `analyse_localite.py`)
+
+Modèle : **Qwen3.6-35B-A3B** (40 couches, 256 experts par couche, top-8, 72 Go). Il ne tient pas en
+RAM : on l'exécute **couche par couche**. On télécharge les poids d'une couche, on fait passer
+tout le corpus (8 192 tokens, moitié WikiText, moitié code Python), on note les experts choisis, on
+efface, puis on passe à la couche suivante. La boucle a été vérifiée sur un modèle miniature
+aléatoire de même architecture : écart 0,0 avec le calcul normal. Le routeur modifié reproduit
+exactement le routeur d'origine. Perplexité intacte : **3,27**, valeur normale pour ce modèle.
+Cache LRU par couche, remis à zéro à chaque séquence de 512 tokens. Cette hypothèse est prudente :
+une conversation réelle est plus longue.
+
+### Localité naturelle (routage intact)
+
+- Deux tokens consécutifs partagent **3,2 experts sur 8**, contre 0,25 au hasard.
+- La localité est faible dans les 3 premières couches (taux de réussite LRU de 10 à 26 %), puis
+  forte de la couche 6 à la couche 39 (40 à 63 %).
+
+| Cache par couche (sur 256) | LRU | Cache idéal (Belady) |
+|---|---|---|
+| 6 (2,3 %) | 25,7 % | 49,1 % |
+| 13 (5 %) | 48,4 % | 65,3 % |
+| 26 (10 %) | 62,2 % | 77,3 % |
+| 64 (25 %) | 80,4 % | 89,5 % |
+
+### Routage favorisant le cache, sur les 40 couches
+
+| Configuration | Experts trouvés en cache | Lectures flash restantes | Perplexité |
+|---|---|---|---|
+| intact | – | 100 % | 3,271 |
+| cache 13, λ=0 (LRU seul) | 48,4 % | 52 % | 3,271 (+0 %) |
+| **cache 13, λ=0,5** | **67,0 %** | **33 % (÷3)** | **3,273 (+0,06 %)** |
+| cache 13, λ=1 | 79,1 % | 21 % (÷4,8) | 3,389 (+3,6 %) |
+| cache 26, λ=1 | 89,1 % | 11 % (÷9) | 3,403 (+4,1 %) |
+
+**Le résultat principal de tout ce travail** : sur un vrai MoE à 256 experts, garder 5 % des experts
+de chaque couche en RAM et ajouter un bonus de 0,5 au routeur pour ces experts **divise par 3 les
+lectures d'experts pour une perte de qualité non mesurable** (+0,06 %). Il n'y a rien à entraîner
+ni à compiler. Avec un bonus de 1, on divise par 5 à 9 pour environ +4 %.
+
+Le routage de ce grand modèle est bien plus « collant » que celui de Granite 1B : 3,2 experts
+partagés sur 8 entre tokens voisins, contre ~4 sur 8 avec 32 experts. Rapporté au nombre
+d'experts, c'est 10 fois plus que Granite. Les grands MoE à experts fins sont donc les **meilleurs**
+candidats pour cette méthode, pas les pires, contrairement à ce que craignait le budget de
+l'étape 8.
+
+### Ce que cela donne sur le Redmi Note 15 Pro+ (12 Go, UFS 2.2 ~0,8 Go/s), estimation
+
+| Modèle | Cache (5 % des experts) | Lectures flash/token : avant → après (λ=0,5) | Plafond tok/s |
+|---|---|---|---|
+| Qwen3.6-35B-A3B, 4 bits | ~0,8 Go | 0,60 → 0,20 Go | ~3-4 |
+| DeepSeek-V4-Flash, ~2,25 bpw | ~4 Go | 1,83 → ~0,6 Go* | ~1-1,3 (mur de la partie dense : ~2,3) |
+
+\* *Si son routage a la même localité que Qwen3.6. Ce n'est pas encore mesuré : DeepSeek utilise un
+routage top-6 équilibré sans perte auxiliaire. C'est la prochaine mesure, avec le même script
+(160 Go à télécharger, environ 1 h 30).*
